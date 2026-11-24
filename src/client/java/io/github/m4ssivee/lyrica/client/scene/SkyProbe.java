@@ -47,29 +47,24 @@ final class SkyProbe {
             float pitch = p.getXRot();
             int wanted = Math.max(1, look.distance);
             int height = ClipMode.minHeight(look.distance, look.heightBlocks);
-            StageSpot.Spot far = StageSpot.place(eye.x, eye.y, eye.z, yaw, pitch, wanted + 2, height);
-            double dx = far.x() - eye.x;
-            double dy = far.y() - eye.y;
-            double dz = far.z() - eye.z;
-            double reach = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            double free = hitDistance(lvl, p, eye, new Vec3(far.x(), far.y(), far.z()), Fluid.NONE);
-            float d = SkyPlace.distance(wanted, look.moveCloser, free * (wanted + 2) / Math.max(1.0E-6, reach));
-            StageSpot.Spot at = StageSpot.place(eye.x, eye.y, eye.z, yaw, pitch, d, height * d / wanted);
             int letters = Math.max(v.current() == null ? 0 : v.current().length(), v.next() == null ? 0 : v.next().length());
-            double half = SkyPlace.halfWidth(letters, d, look.sizePercent);
-            double rx = at.nz();
-            double rz = -at.nx();
+            float d = wanted;
+            if (look.moveCloser) {
+                // 9 rays to the line's rectangle at the wanted distance; nearer rectangles lie on the same rays.
+                StageSpot.Spot at = StageSpot.place(eye.x, eye.y, eye.z, yaw, pitch, wanted, height);
+                double rx = at.nz();
+                double rz = -at.nx();
+                double[][] grid = SkyPlace.grid(wanted, wanted, 0.0, letters, look.sizePercent);
+                double[] reach = new double[grid.length];
 
-            for (int side = -1; side <= 1; side += 2) {
-                Vec3 end = new Vec3(at.x() + rx * half * side, at.y(), at.z() + rz * half * side);
-                double hit = hitDistance(lvl, p, eye, end, Fluid.NONE);
-                if (hit < Double.MAX_VALUE) {
-                    double ex = end.x - eye.x;
-                    double ey = end.y - eye.y;
-                    double ez = end.z - eye.z;
-                    double len = Math.sqrt(ex * ex + ey * ey + ez * ez);
-                    d = Math.min(d, SkyPlace.distance(wanted, look.moveCloser, hit / Math.max(1.0E-6, len) * d));
+                for (int i = 0; i < grid.length; i++) {
+                    Vec3 pt = new Vec3(at.x() + rx * grid[i][0], at.y() + grid[i][1], at.z() + rz * grid[i][0]);
+                    double hit = hitDistance(lvl, p, eye, pt, Fluid.NONE);
+                    double len = pt.distanceTo(eye);
+                    reach[i] = hit < Double.MAX_VALUE && hit < len ? hit / Math.max(1.0E-6, len) * wanted : Double.POSITIVE_INFINITY;
                 }
+
+                d = SkyPlace.choose(wanted, true, reach);
             }
 
             StageSpot.Spot spot = StageSpot.place(eye.x, eye.y, eye.z, yaw, pitch, d, height * d / wanted);
