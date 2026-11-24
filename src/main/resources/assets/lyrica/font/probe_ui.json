@@ -1,0 +1,10 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "lyrica:ui.ttf",
+      "size": 64.0,
+      "oversample": 1.0
+    }
+  ]
+}

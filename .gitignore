@@ -1,0 +1,7 @@
+build/
+.gradle/
+run/
+.superpowers/
+out/
+*.iml
+.idea/

@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "lyrica",
+	"version": "${version}",
+	"name": "Lyrica",
+	"description": "Shows what you are listening to with real-time synced lyrics, as a clean HUD or as floating 3D text in the world. Client-side only.",
+	"authors": [
+		"m4ssivee"
+	],
+	"contact": {
+		"sources": "https://github.com/m4ssivee/lyrica"
+	},
+	"license": "MIT",
+	"icon": "assets/lyrica/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.m4ssivee.lyrica.client.LyricaClient"
+		]
+	},
+	"mixins": [
+		"lyrica.client.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
