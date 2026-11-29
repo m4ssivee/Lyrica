@@ -16,6 +16,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -47,68 +48,73 @@ public final class LyricaClient implements ClientModInitializer {
         Keys.init();
         SceneHost scenes = new SceneHost();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            session.tick(client);
-            scenes.tick(client);
-            welcomeTick(client, session);
-
-            while (Keys.STUDIO.consumeClick()) {
-                if (client.screen == null) {
-                    openStudio(client);
+            Guard.run("session.tick", () -> session.tick(client));
+            Guard.run("scene.tick", () -> scenes.tick(client));
+            Guard.run("welcome.tick", () -> welcomeTick(client, session));
+            Guard.run("keys", () -> {
+                while (Keys.STUDIO.consumeClick()) {
+                    if (client.screen == null) {
+                        openStudio(client);
+                    }
                 }
-            }
 
-            while (Keys.EARLIER.consumeClick()) {
-                if (client.screen == null) {
-                    session.nudgeOffset(100);
+                while (Keys.EARLIER.consumeClick()) {
+                    if (client.screen == null) {
+                        session.nudgeOffset(100);
+                    }
                 }
-            }
 
-            while (Keys.LATER.consumeClick()) {
-                if (client.screen == null) {
-                    session.nudgeOffset(-100);
+                while (Keys.LATER.consumeClick()) {
+                    if (client.screen == null) {
+                        session.nudgeOffset(-100);
+                    }
                 }
-            }
+            });
+            Guard.run("clip.tick", () -> {
+                ClipMode.tick(client);
 
-            ClipMode.tick(client);
-
-            while (Keys.CLIP.consumeClick()) {
-                if (client.screen == null || ClipMode.on()) {
-                    ClipMode.toggle();
+                while (Keys.CLIP.consumeClick()) {
+                    if (client.screen == null || ClipMode.on()) {
+                        ClipMode.toggle();
+                    }
                 }
-            }
+            });
+            Guard.run("pvp.tick", () -> {
+                PvpWatch.tick(client);
 
-            PvpWatch.tick(client);
-
-            while (Keys.PVP.consumeClick()) {
-                if (client.screen == null) {
-                    PvpWatch.keyToggle(client);
+                while (Keys.PVP.consumeClick()) {
+                    if (client.screen == null) {
+                        PvpWatch.keyToggle(client);
+                    }
                 }
-            }
-
-            while (Keys.HIDE.consumeClick()) {
-                if (client.screen == null) {
-                    session.toggleLyricsShown();
-                    showHiddenMessage(client, session.lyricsShown());
+            });
+            Guard.run("hide.key", () -> {
+                while (Keys.HIDE.consumeClick()) {
+                    if (client.screen == null) {
+                        session.toggleLyricsShown();
+                        showHiddenMessage(client, session.lyricsShown());
+                    }
                 }
-            }
+            });
         });
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Guard.reset());
         ScreenEvents.AFTER_INIT
             .register(
-                (client, screen, width, height) -> {
+                (client, screen, width, height) -> Guard.run("screen.init", () -> {
                     if (screen instanceof StudioScreen) {
                         ClipMode.stop();
                     }
 
-                    ScreenKeyboardEvents.afterKeyPress(screen).register((s, key) -> {
+                    ScreenKeyboardEvents.afterKeyPress(screen).register((s, key) -> Guard.run("clip.key", () -> {
                         if (Keys.CLIP.matches(key) && ClipMode.on()) {
                             ClipMode.stop();
                         }
-                    });
+                    }));
                     if (screen instanceof PauseScreen) {
                         Screens.getButtons(screen)
                             .add(Button.builder(Component.translatable("lyrica.studio.pause_button"), b -> openStudio(client)).bounds(6, 6, 60, 20).build());
                     }
-                }
+                })
             );
         Identifier reload = Identifier.fromNamespaceAndPath("lyrica", "font_caches");
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloader(reload, (ResourceManagerReloadListener)manager -> {

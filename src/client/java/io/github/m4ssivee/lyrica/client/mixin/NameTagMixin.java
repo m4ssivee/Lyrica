@@ -21,7 +21,7 @@ abstract class NameTagMixin {
         cancellable = true
     )
     private void lyrica$hideName(CallbackInfo ci) {
-        if (ClipMode.hides(8)) {
+        if (io.github.m4ssivee.lyrica.client.Guard.test("clip.hide", () -> ClipMode.hides(8), false)) {
             ci.cancel();
         }
     }

@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class HandMixin {
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
     private void lyrica$hideHand(float partialTick, boolean sleeping, Matrix4f projection, CallbackInfo ci) {
-        if (ClipMode.hides(2)) {
+        if (io.github.m4ssivee.lyrica.client.Guard.test("clip.hide", () -> ClipMode.hides(2), false)) {
             ci.cancel();
         }
     }

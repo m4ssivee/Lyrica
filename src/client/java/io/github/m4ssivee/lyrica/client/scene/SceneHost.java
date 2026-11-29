@@ -1,6 +1,7 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
 import com.mojang.blaze3d.platform.Window;
+import io.github.m4ssivee.lyrica.client.Guard;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
 import io.github.m4ssivee.lyrica.client.fx.FxLayer;
@@ -113,23 +114,41 @@ public final class SceneHost {
 
     public void tick(Minecraft mc) {
         Session s = Session.get();
-        this.fx.tick(mc);
+        Guard.run("fx.tick", () -> this.fx.tick(mc));
         boolean inWorld = SceneGate.world(s.lyricsShown(), s.view().demo(), studioOpen());
         SceneKind kind = s.sceneKind();
-        if (inWorld && kind != SceneKind.CINEMA && kind != SceneKind.MINIMAL) {
-            SkyProbe.get().tick(mc, s.look(), s.view());
-        } else {
+        if (!(inWorld && kind != SceneKind.CINEMA && kind != SceneKind.MINIMAL && Guard.run("sky.probe", () -> SkyProbe.get().tick(mc, s.look(), s.view())))) {
             SkyProbe.get().reset();
         }
 
-        if (kind.writesOnBlocks() && inWorld) {
-            this.scanner.tick(mc, s.look());
-        } else {
-            this.scanner.reset();
+        if (!(kind.writesOnBlocks() && inWorld && Guard.run("surface.scan", () -> this.scanner.tick(mc, s.look())))) {
+            Guard.run("surface.reset", this.scanner::reset);
         }
     }
 
+    /** A scene that failed is cleared and stays off (Guard) until the next world join. */
+    private void dropAfterFailure() {
+        Guard.run("scene.clear", () -> {
+            this.clear();
+            this.fx.clear();
+        });
+    }
+
     public void world(WorldRenderContext ctx) {
+        String feature = "world." + Session.get().sceneKind().name().toLowerCase(java.util.Locale.ROOT);
+        if (!Guard.run(feature, () -> this.worldUnsafe(ctx))) {
+            this.dropAfterFailure();
+        }
+    }
+
+    public void hud(GuiGraphics g, DeltaTracker delta) {
+        String feature = "hud." + Session.get().sceneKind().name().toLowerCase(java.util.Locale.ROOT);
+        if (!Guard.run(feature, () -> this.hudUnsafe(g, delta))) {
+            this.dropAfterFailure();
+        }
+    }
+
+    private void worldUnsafe(WorldRenderContext ctx) {
         Session s = Session.get();
         PlaybackView v = s.view();
         this.fx.frame(s.look());
@@ -182,7 +201,7 @@ public final class SceneHost {
         return !st.fightEffectsOff && st.clearSpace == 0;
     }
 
-    public void hud(GuiGraphics g, DeltaTracker delta) {
+    private void hudUnsafe(GuiGraphics g, DeltaTracker delta) {
         Session s = Session.get();
         boolean welcome = WelcomeScreen.isOpen();
         boolean studio = studioOpen() && !welcome;

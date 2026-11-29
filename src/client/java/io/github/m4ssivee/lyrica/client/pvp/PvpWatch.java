@@ -1,6 +1,7 @@
 package io.github.m4ssivee.lyrica.client.pvp;
 
 import io.github.m4ssivee.lyrica.client.Keys;
+import io.github.m4ssivee.lyrica.client.Guard;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.core.pvp.FightStyle;
 import io.github.m4ssivee.lyrica.core.pvp.FightTracker;
@@ -38,9 +39,11 @@ public final class PvpWatch {
 
     public static void install() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClientSide() && entity instanceof Player && entity != player) {
-                TRACKER.hitPlayer(System.currentTimeMillis());
-            }
+            Guard.run("pvp.attack", () -> {
+                if (world.isClientSide() && entity instanceof Player && entity != player) {
+                    TRACKER.hitPlayer(System.currentTimeMillis());
+                }
+            });
 
             return InteractionResult.PASS;
         });

@@ -61,13 +61,13 @@ public final class WidgetGallery extends Screen {
             KeyMapping key = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.lyrica.gallery", Type.KEYSYM, 297, Category.register(Identifier.fromNamespaceAndPath("lyrica", "dev")))
             );
-            ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ClientTickEvents.END_CLIENT_TICK.register(client -> io.github.m4ssivee.lyrica.client.Guard.run("dev.gallery", () -> {
                 while (key.consumeClick()) {
                     if (client.screen == null) {
                         client.setScreen(new WidgetGallery());
                     }
                 }
-            });
+            }));
         }
     }
 
