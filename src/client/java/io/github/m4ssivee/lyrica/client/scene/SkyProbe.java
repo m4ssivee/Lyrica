@@ -37,6 +37,13 @@ final class SkyProbe {
     private float shrink = 1.0F;
     private boolean shrunk;
     private float yawFor;
+    private int rows = 1;
+    private double xFor;
+    private double yFor;
+    private double zFor;
+    private static final double STALE_MOVE = 1.5;
+    /** Ceiling above each placed line (by identity), so stacked old lines never rise through it. */
+    private final java.util.Map<StageSpot.Spot, Double> ceilings = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private long tickedMs;
     private Object level;
 
@@ -94,8 +101,13 @@ final class SkyProbe {
             }
             float three = Math.min(SkyPlace.SHRUNK_DISTANCE, wanted);
             SkyPlace.Column shrunkCol = column(lvl, p, eye, yaw, pitch, three, wanted, height);
+            if (shrunkCol == null || java.util.Arrays.asList(cols).contains(null)) {
+                this.reset();
+                return;
+            }
             SkyPlace.View view = new SkyPlace.View(eye.y, pitch, halfFov(mc));
-            SkyPlace.Fit fit = SkyPlace.solve(view, wanted, height, look.sizePercent, cands, clear, nearest, cols, clearShrunk, shrunkCol);
+            int rows = SkyPlace.rows(letters, look.sizePercent);
+            SkyPlace.Fit fit = SkyPlace.solve(view, wanted, height, look.sizePercent, rows, cands, clear, nearest, cols, clearShrunk, shrunkCol);
             // one more ray: nothing may stand between the eye and where the line ended up
             for (int tries = 0; tries < cands.length && !fit.shrunk() && blocked(lvl, p, eye, yaw, pitch, fit); tries++) {
                 for (int c = 0; c < cands.length; c++) {
@@ -106,7 +118,7 @@ final class SkyProbe {
                 if (fit.distance() == three) {
                     clearShrunk = false;
                 }
-                fit = SkyPlace.solve(view, wanted, height, look.sizePercent, cands, clear, 0.0, cols, clearShrunk, shrunkCol);
+                fit = SkyPlace.solve(view, wanted, height, look.sizePercent, rows, cands, clear, 0.0, cols, clearShrunk, shrunkCol);
             }
             SkyPlace.Column col = shrunkCol;
             for (int c = 0; c < cands.length; c++) {
@@ -118,9 +130,13 @@ final class SkyProbe {
             this.column = col;
             this.shrink = fit.shrink();
             this.shrunk = fit.shrunk();
+            this.rows = rows;
             this.wantedFor = wanted;
             this.closerFor = look.moveCloser;
             this.yawFor = yaw;
+            this.xFor = eye.x;
+            this.yFor = eye.y;
+            this.zFor = eye.z;
             this.tickedMs = System.currentTimeMillis();
             this.level = lvl;
         } else {
@@ -133,6 +149,10 @@ final class SkyProbe {
         StageSpot.Spot s = StageSpot.place(eye.x, eye.y, eye.z, yaw, pitch, d, height * d / wanted);
         double startY = Math.min(s.y(), eye.y);
         Vec3 start = new Vec3(s.x(), startY, s.z());
+        if (!lvl.hasChunkAt(BlockPos.containing(start))) {
+            // not loaded yet (just joined or teleported): nothing is known here
+            return null;
+        }
         if (solid(lvl, start)) {
             start = new Vec3(s.x(), eye.y, s.z());
             if (solid(lvl, start)) {
@@ -177,21 +197,26 @@ final class SkyProbe {
 
     StageSpot.Spot place(double eyeX, double eyeY, double eyeZ, float yaw, float pitch, Look look, int height) {
         int wanted = Math.max(1, look.distance);
-        float turned = Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - this.yawFor));
-        boolean fresh = this.distance > 0.0F
-            && this.wantedFor == wanted
-            && this.closerFor == look.moveCloser
-            && this.level == Minecraft.getInstance().level
-            && turned < STALE_YAW
-            && System.currentTimeMillis() - this.tickedMs < STALE_MS;
+        boolean fresh = this.fresh(eyeX, eyeY, eyeZ, yaw, look, wanted);
+        if (!fresh) {
+            // turned or moved since the last tick (or a teleport): probe again now instead of guessing
+            Minecraft mc = Minecraft.getInstance();
+            io.github.m4ssivee.lyrica.client.Session session = io.github.m4ssivee.lyrica.client.Session.get();
+            if (mc.level != null && session != null) {
+                this.tick(mc, look, session.view());
+                fresh = this.fresh(eyeX, eyeY, eyeZ, yaw, look, wanted);
+            }
+        }
+
         float d = fresh ? this.distance : wanted;
         float shrinkNow = fresh ? this.shrink : 1.0F;
         float scale = SkyPlace.scale(d, wanted) * shrinkNow;
         StageSpot.Spot s = StageSpot.place(eyeX, eyeY, eyeZ, yaw, pitch, d, height * SkyPlace.scale(d, wanted));
-        double y = s.y();
+        // unknown surroundings (chunks still loading): at least not deep under the player's feet
+        double y = Math.max(s.y(), eyeY - 1.0);
         if (fresh) {
             SkyPlace.View view = new SkyPlace.View(eyeY, pitch, halfFov(Minecraft.getInstance()));
-            y = SkyPlace.settle(view, d, wanted, height, look.sizePercent, shrinkNow, this.column, this.shrunk);
+            y = SkyPlace.settle(view, d, wanted, height, look.sizePercent, this.rows, shrinkNow, this.column, this.shrunk);
         }
         if (DEV) {
             LoggerFactory.getLogger("lyrica")
@@ -211,6 +236,30 @@ final class SkyProbe {
                 );
         }
 
-        return s.at(y, scale);
+        StageSpot.Spot out = s.at(y, scale);
+        if (fresh) {
+            this.ceilings.put(out, this.column.ceil());
+        }
+
+        return out;
+    }
+
+    /** The ceiling above a placed line, or NaN (open sky or unknown). */
+    double ceilingOf(StageSpot.Spot spot) {
+        Double c = spot == null ? null : this.ceilings.get(spot);
+        return c == null ? Double.NaN : c;
+    }
+
+    private boolean fresh(double eyeX, double eyeY, double eyeZ, float yaw, Look look, int wanted) {
+        double dx = eyeX - this.xFor;
+        double dy = eyeY - this.yFor;
+        double dz = eyeZ - this.zFor;
+        return this.distance > 0.0F
+            && this.wantedFor == wanted
+            && this.closerFor == look.moveCloser
+            && this.level == Minecraft.getInstance().level
+            && Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - this.yawFor)) < STALE_YAW
+            && dx * dx + dy * dy + dz * dz < STALE_MOVE * STALE_MOVE
+            && System.currentTimeMillis() - this.tickedMs < STALE_MS;
     }
 }

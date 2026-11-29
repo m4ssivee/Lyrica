@@ -112,6 +112,20 @@ public final class SkyPlace {
     public static final float MIN_SHRINK = 0.6F;
     /** ... and sits at eye height this near (the nearest clear distance from here on). */
     public static final float SHRUNK_DISTANCE = 3.0F;
+    /** A wrapped line's extra rows sit above its first: one row step in capital heights. */
+    public static final double ROW_STEP_CAPS = 1.65;
+
+    /** Rows a sky line of this many letters wraps to (Stage wraps at 22 blocks per 18 of distance), 1 to 3. */
+    public static int rows(int letters, int sizePercent) {
+        double width = Math.max(1, letters) * 0.55 * Math.max(1, sizePercent) / 100.0;
+        return (int)Math.max(1L, Math.min(3L, (long)Math.ceil(width / 22.0 - 1.0E-9)));
+    }
+
+    /** Height of the rows above the first one, at distance d. */
+    public static double extraAbove(double d, int sizePercent, int rows) {
+        return Math.max(0, rows - 1) * ROW_STEP_CAPS * d / 18.0 * Math.max(1, sizePercent) / 100.0;
+    }
+
     /** Degrees kept between the line and the edge of the view. */
     public static final double VIEW_MARGIN = 2.0;
 
@@ -142,23 +156,24 @@ public final class SkyPlace {
     }
 
     /** {y, status}: the line at distance d between the column's floor and ceiling, inside the view if it can be. */
-    private static double[] vertical(View v, double d, int wanted, double height, int sizePercent, float shrink, Column col) {
+    private static double[] vertical(View v, double d, int wanted, double height, int sizePercent, int rows, float shrink, Column col) {
         double h = bottomBelow(d, sizePercent) * shrink;
+        double up = extraAbove(d, sizePercent, rows) * shrink;
         double f = col.floor();
         double c = col.ceil();
         double lo = Double.isNaN(f) ? Double.NEGATIVE_INFINITY : f + FLOOR_GAP + h;
-        double hi = Double.isNaN(c) ? Double.POSITIVE_INFINITY : c - CEIL_GAP - h;
+        double hi = Double.isNaN(c) ? Double.POSITIVE_INFINITY : c - CEIL_GAP - h - up;
         double y0 = spotY(v, d, wanted, height);
         if (lo > hi) {
-            return new double[] {Math.min(y0, Double.isNaN(c) ? y0 : c - CEIL_GAP - h), NO_ROOM};
+            return new double[] {Math.min(y0, Double.isNaN(c) ? y0 : hi), NO_ROOM};
         }
         double want = Double.isNaN(f) ? y0 : Math.max(y0, f + 1.0 + h);
         want = Math.max(lo, Math.min(want, hi));
         double flat = Math.cos(clampedPitch(v)) * d;
-        double up = -v.pitchDeg();
-        double top = Math.min(89.0, up + v.halfFovDeg() - VIEW_MARGIN);
-        double bottom = Math.max(-89.0, up - v.halfFovDeg() + VIEW_MARGIN);
-        double vMax = v.eyeY() + flat * Math.tan(Math.toRadians(top)) - h;
+        double look = -v.pitchDeg();
+        double top = Math.min(89.0, look + v.halfFovDeg() - VIEW_MARGIN);
+        double bottom = Math.max(-89.0, look - v.halfFovDeg() + VIEW_MARGIN);
+        double vMax = v.eyeY() + flat * Math.tan(Math.toRadians(top)) - h - up;
         double vMin = v.eyeY() + flat * Math.tan(Math.toRadians(bottom)) + h;
         if (want >= vMin && want <= vMax) {
             return new double[] {want, OK};
@@ -172,23 +187,24 @@ public final class SkyPlace {
         return y <= Math.min(hi, vMax) ? new double[] {y, OK} : new double[] {want, OUT_OF_VIEW};
     }
 
-    private static double shrinkFor(double d, int sizePercent, Column col) {
+    private static double shrinkFor(double d, int sizePercent, int rows, Column col) {
         if (Double.isNaN(col.floor()) || Double.isNaN(col.ceil())) {
             return 1.0;
         }
         double room = col.ceil() - CEIL_GAP - (col.floor() + FLOOR_GAP);
-        double need = 2.0 * bottomBelow(d, sizePercent);
+        double need = 2.0 * bottomBelow(d, sizePercent) + extraAbove(d, sizePercent, rows);
         return Math.max(MIN_SHRINK, Math.min(1.0, room / Math.max(1.0E-6, need)));
     }
 
-    private static double eyeLevel(View v, double d, int sizePercent, float shrink, Column col) {
+    private static double eyeLevel(View v, double d, int sizePercent, int rows, float shrink, Column col) {
         double h = bottomBelow(d, sizePercent) * shrink;
+        double up = extraAbove(d, sizePercent, rows) * shrink;
         double y = v.eyeY();
         if (!Double.isNaN(col.floor())) {
             y = Math.max(y, col.floor() + FLOOR_GAP + h);
         }
         if (!Double.isNaN(col.ceil())) {
-            y = Math.min(y, col.ceil() - CEIL_GAP - h);
+            y = Math.min(y, col.ceil() - CEIL_GAP - h - up);
         }
         return y;
     }
@@ -198,7 +214,11 @@ public final class SkyPlace {
      * shrunk = the line was put at eye height because it fits nowhere at full size.
      */
     public static double settle(View v, float d, int wanted, double height, int sizePercent, float shrink, Column col, boolean shrunk) {
-        return shrunk ? eyeLevel(v, d, sizePercent, shrink, col) : vertical(v, d, wanted, height, sizePercent, shrink, col)[0];
+        return settle(v, d, wanted, height, sizePercent, 1, shrink, col, shrunk);
+    }
+
+    public static double settle(View v, float d, int wanted, double height, int sizePercent, int rows, float shrink, Column col, boolean shrunk) {
+        return shrunk ? eyeLevel(v, d, sizePercent, rows, shrink, col) : vertical(v, d, wanted, height, sizePercent, rows, shrink, col)[0];
     }
 
     /**
@@ -209,6 +229,12 @@ public final class SkyPlace {
      * at the nearest clear distance from 3 blocks.
      */
     public static Fit solve(View v, int wanted, double height, int sizePercent, float[] cands, boolean[] clear, double nearest,
+                            Column[] cols, boolean clearShrunk, Column shrunkCol) {
+        return solve(v, wanted, height, sizePercent, 1, cands, clear, nearest, cols, clearShrunk, shrunkCol);
+    }
+
+    /** rows = how many rows the line wraps to (they stack upward from the first). */
+    public static Fit solve(View v, int wanted, double height, int sizePercent, int rows, float[] cands, boolean[] clear, double nearest,
                             Column[] cols, boolean clearShrunk, Column shrunkCol) {
         int w = Math.max(1, wanted);
         float first = pick(w, cands, clear, nearest);
@@ -225,7 +251,7 @@ public final class SkyPlace {
             if (c != start && !clear[c]) {
                 continue;
             }
-            double[] r = vertical(v, cands[c], w, height, sizePercent, 1.0F, cols[c]);
+            double[] r = vertical(v, cands[c], w, height, sizePercent, rows, 1.0F, cols[c]);
             if (r[1] == OK) {
                 return new Fit(cands[c], r[0], 1.0F, false);
             }
@@ -236,7 +262,7 @@ public final class SkyPlace {
         }
         float three = Math.min(SHRUNK_DISTANCE, w);
         if (clearShrunk && three < cands[cands.length - 1]) {
-            double[] r = vertical(v, three, w, height, sizePercent, 1.0F, shrunkCol);
+            double[] r = vertical(v, three, w, height, sizePercent, rows, 1.0F, shrunkCol);
             if (r[1] == OK) {
                 return new Fit(three, r[0], 1.0F, false);
             }
@@ -256,8 +282,8 @@ public final class SkyPlace {
                 }
             }
         }
-        float s = (float)shrinkFor(d, sizePercent, col);
-        return new Fit(d, eyeLevel(v, d, sizePercent, s, col), s, true);
+        float s = (float)shrinkFor(d, sizePercent, rows, col);
+        return new Fit(d, eyeLevel(v, d, sizePercent, rows, s, col), s, true);
     }
 
     public static float scale(float placed, int wanted) {

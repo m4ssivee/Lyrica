@@ -317,4 +317,25 @@ class SkyPlaceTest {
         double y = SkyPlace.settle(new SkyPlace.View(EYE, -25.0F, 35.0), 18.0F, WANTED, 0.0, SIZE, 1.0F, room, false);
         assertTrue(y + SkyPlace.bottomBelow(18, SIZE) <= 67.0);
     }
+
+    @Test
+    void aTwoRowLineKeepsItsTopRowUnderTheCeiling() {
+        SkyPlace.Column room = new SkyPlace.Column(64.0, 67.0);
+        float[] cands = SkyPlace.candidates(WANTED);
+        boolean[] clear = new boolean[cands.length];
+        java.util.Arrays.fill(clear, true);
+        for (float pitch : new float[] {-25.0F, 0.0F, 20.0F}) {
+            SkyPlace.Fit f = SkyPlace.solve(new SkyPlace.View(EYE, pitch, 35.0), WANTED, 2.0, SIZE, 2, cands, clear,
+                Double.POSITIVE_INFINITY, same(room, cands.length), true, room);
+            double top = f.y() + (SkyPlace.bottomBelow(f.distance(), SIZE) + SkyPlace.extraAbove(f.distance(), SIZE, 2)) * f.shrink();
+            assertTrue(top <= 67.0, "pitch " + pitch + ": top " + top + " " + f);
+        }
+    }
+
+    @Test
+    void rowsFollowTheLineLength() {
+        assertEquals(1, SkyPlace.rows(20, 100));
+        assertEquals(2, SkyPlace.rows(45, 100));
+        assertEquals(3, SkyPlace.rows(200, 100));
+    }
 }

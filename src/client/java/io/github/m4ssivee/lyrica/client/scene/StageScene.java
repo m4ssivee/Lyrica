@@ -178,6 +178,17 @@ final class StageScene implements SceneRenderer, StageLines.Placer {
                         }
 
                         float lineUnit = unitBlocks * line.spot().scale();
+                        double ceiling = SkyProbe.get().ceilingOf(line.spot());
+                        if (i > 0 && !Double.isNaN(ceiling)
+                            && line.spot().y() + lift * lineUnit + (l.size / 2.0F + (l.rows.size() - 1) * l.rowStep()) * lineUnit > ceiling - 0.1) {
+                            // an old line pushed up by newer ones never rises through the ceiling: it is not drawn
+                            if (this.box != null) {
+                                this.box.alpha = 0.0F;
+                            }
+
+                            continue;
+                        }
+
                         this.draw(
                             pose, line.spot(), look, l, v, fills, this.lines.alphaKept(line, nowMs), lift * lineUnit, lineUnit, pxPerBlockAtOne, st.motion
                         );
