@@ -6,6 +6,7 @@ import io.github.m4ssivee.lyrica.client.ui.Fonts;
 import io.github.m4ssivee.lyrica.client.ui.Theme;
 import io.github.m4ssivee.lyrica.core.play.PlaybackView;
 import io.github.m4ssivee.lyrica.core.pvp.ClearSpace;
+import io.github.m4ssivee.lyrica.core.pvp.FightLayout;
 import io.github.m4ssivee.lyrica.core.settings.Look;
 import io.github.m4ssivee.lyrica.core.ui.Rect;
 import net.fabricmc.api.EnvType;
@@ -20,6 +21,12 @@ public final class FightLine {
     private static final float TAG_MS = 2000.0F;
     private static final String[] NONE = new String[0];
     private static String tag;
+    private static String[] cachedWords;
+    private static Fonts.Face cachedFace;
+    private static int cachedW = -1;
+    private static float[] cachedWidths = new float[0];
+    private static float cachedSpace;
+    private static FightLayout.Layout cachedLayout = new FightLayout.Layout(FightLayout.BASE, new int[] {0});
 
     private FightLine() {
     }
@@ -28,33 +35,65 @@ public final class FightLine {
         if (!(a <= 0.004F)) {
             int w = g.guiWidth();
             int h = g.guiHeight();
-            float y = h - 52.0F - 9.0F;
             String[] words = line ? v.words() : NONE;
             double[] fills = v.fills();
             Fonts.Face face = Fonts.of(look.font);
-            float total = 0.0F;
-            float space = Draw.width(face, " ", 9.0F);
-
-            for (int i = 0; i < words.length; i++) {
-                total += Draw.width(face, words[i], 9.0F) + (i > 0 ? space : 0.0F);
+            if (words != cachedWords || face != cachedFace || w != cachedW) {
+                // measured once per line, not every frame
+                cachedWords = words;
+                cachedFace = face;
+                cachedW = w;
+                cachedWidths = new float[words.length];
+                for (int i = 0; i < words.length; i++) {
+                    cachedWidths[i] = Draw.width(face, words[i], FightLayout.BASE);
+                }
+                cachedSpace = Draw.width(face, " ", FightLayout.BASE);
+                cachedLayout = FightLayout.of(cachedWidths, cachedSpace, w - 20.0F);
             }
 
-            float x = (w - total) / 2.0F;
-            int r = ClearSpace.radius(clearLevel, h);
-            if (words.length > 0 && !ClearSpace.hits(w / 2, h / 2, r, x - 3.0F, y - 2.0F, total + 6.0F, 13.0F)) {
-                Draw.rounded(g, new Rect(x - 6.0F, y - 3.0F, total + 12.0F, 15.0F), 4.0F, Theme.alpha(0, 0.35F * a));
+            FightLayout.Layout layout = cachedLayout;
+            float size = layout.size();
+            float k = size / FightLayout.BASE;
+            int rows = layout.rowStarts().length;
+            float rowH = size + 4.0F;
+            float y = FightLayout.bottomY(h) - size - (rows - 1) * rowH;
+            float widest = 0.0F;
+            for (int r = 0; r < rows; r++) {
+                widest = Math.max(widest, rowWidth(layout, r, words.length) * k);
+            }
 
-                for (int i = 0; i < words.length; i++) {
-                    double f = fills != null && i < fills.length ? fills[i] : 1.0;
-                    Draw.text(g, face, words[i], x, y, 9.0F, LyricText.wordColor(look, v.palette(), f, a));
-                    x += Draw.width(face, words[i], 9.0F) + space;
+            int rad = ClearSpace.radius(clearLevel, h);
+            float blockH = rows * rowH - 4.0F;
+            if (words.length > 0 && !ClearSpace.hits(w / 2, h / 2, rad, (w - widest) / 2.0F - 3.0F, y - 2.0F, widest + 6.0F, blockH + 4.0F)) {
+                Draw.rounded(g, new Rect((w - widest) / 2.0F - 6.0F, y - 3.0F, widest + 12.0F, blockH + 6.0F), 4.0F, Theme.alpha(0, 0.35F * a));
+
+                for (int r = 0; r < rows; r++) {
+                    int from = layout.rowStarts()[r];
+                    int to = r + 1 < rows ? layout.rowStarts()[r + 1] : words.length;
+                    float x = (w - rowWidth(layout, r, words.length) * k) / 2.0F;
+                    float ry = y + r * rowH;
+                    for (int i = from; i < to; i++) {
+                        double f = fills != null && i < fills.length ? fills[i] : 1.0;
+                        Draw.text(g, face, words[i], x, ry, size, LyricText.wordColor(look, v.palette(), f, a));
+                        x += (cachedWidths[i] + cachedSpace) * k;
+                    }
                 }
             }
 
             if ((float)fightAgeMs < 2000.0F) {
-                drawTag(g, w, y, a * Math.min(1.0F, (2000.0F - (float)fightAgeMs) / 300.0F), words.length > 0 ? total : 0.0F);
+                drawTag(g, w, y, a * Math.min(1.0F, (2000.0F - (float)fightAgeMs) / 300.0F), words.length > 0 ? widest : 0.0F);
             }
         }
+    }
+
+    private static float rowWidth(FightLayout.Layout layout, int r, int n) {
+        int from = layout.rowStarts()[r];
+        int to = r + 1 < layout.rowStarts().length ? layout.rowStarts()[r + 1] : n;
+        float total = 0.0F;
+        for (int i = from; i < to && i < cachedWidths.length; i++) {
+            total += cachedWidths[i] + (i > from ? cachedSpace : 0.0F);
+        }
+        return total;
     }
 
     private static void drawTag(GuiGraphics g, int w, float lineY, float a, float lineW) {

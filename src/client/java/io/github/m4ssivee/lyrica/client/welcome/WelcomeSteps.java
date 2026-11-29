@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.welcome;
 
+import io.github.m4ssivee.lyrica.core.play.MusicSearch;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Session;
@@ -57,16 +58,23 @@ final class WelcomeSteps {
 
     static WelcomeSteps.Music music(long openedMs, long nowMs) {
         Session s = Session.get();
-        if (s.hasTrack()) {
-            return WelcomeSteps.Music.FOUND;
-        } else {
-            return nowMs - openedMs < 6000L ? WelcomeSteps.Music.LOOKING : WelcomeSteps.Music.NONE;
-        }
+        return switch (MusicSearch.of(s.hasTrack(), s.bridgeStatus(), s.bridgeAnswered())) {
+            case FOUND -> WelcomeSteps.Music.FOUND;
+            case LOOKING -> WelcomeSteps.Music.LOOKING;
+            case NONE -> WelcomeSteps.Music.NONE;
+            case UNSUPPORTED -> WelcomeSteps.Music.UNSUPPORTED;
+            case FAILED -> WelcomeSteps.Music.FAILED;
+        };
     }
 
     static String musicLine(WelcomeSteps.Music m) {
         if (m != WelcomeSteps.Music.FOUND) {
-            return I18n.get(m == WelcomeSteps.Music.LOOKING ? "lyrica.welcome.music.looking" : "lyrica.welcome.music.none");
+            return I18n.get(switch (m) {
+                case LOOKING -> "lyrica.welcome.music.looking";
+                case UNSUPPORTED -> "lyrica.welcome.music.unsupported";
+                case FAILED -> "lyrica.welcome.music.failed";
+                default -> "lyrica.welcome.music.none";
+            });
         }
 
         PlaybackView v = Session.get().view();
@@ -157,7 +165,9 @@ final class WelcomeSteps {
     enum Music {
         FOUND,
         LOOKING,
-        NONE;
+        NONE,
+        UNSUPPORTED,
+        FAILED;
     }
 
     @Environment(EnvType.CLIENT)

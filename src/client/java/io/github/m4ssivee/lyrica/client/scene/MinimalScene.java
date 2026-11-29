@@ -48,8 +48,51 @@ final class MinimalScene implements SceneRenderer {
     private FontChoice font;
     private Fonts.Face face = Fonts.Face.UI;
 
+    private final MinimalScene.FitText titleFit = new MinimalScene.FitText();
+    private final MinimalScene.FitText artistFit = new MinimalScene.FitText();
+    private final MinimalScene.FitText statusFit = new MinimalScene.FitText();
+    private final MinimalScene.FitText lineFit = new MinimalScene.FitText();
+    private ViewText.Status statusFor;
+    private String statusText = "";
+
+    /** Text fitted to a width: the font shrinks down to minSize, then the text is ellipsized; kept until an input changes. */
+    @Environment(EnvType.CLIENT)
+    static final class FitText {
+        private Fonts.Face face;
+        private String text;
+        private float max;
+        private float min;
+        private float room;
+        private String out = "";
+        float size;
+
+        String get(Fonts.Face face, String text, float max, float min, float room) {
+            if (face != this.face || !text.equals(this.text) || max != this.max || min != this.min || room != this.room) {
+                this.face = face;
+                this.text = text;
+                this.max = max;
+                this.min = min;
+                this.room = room;
+                float w = Draw.width(face, text, max);
+                this.size = w <= room ? max : Math.max(min, max * room / Math.max(1.0E-3F, w));
+                this.out = Draw.width(face, text, this.size) <= room ? text : StudioDraw.ellipsize(face, text, this.size, room);
+            }
+
+            return this.out;
+        }
+
+        void clear() {
+            this.face = null;
+        }
+    }
+
     @Override
     public void clearCaches() {
+        this.titleFit.clear();
+        this.artistFit.clear();
+        this.statusFit.clear();
+        this.lineFit.clear();
+        this.statusFor = null;
         this.source = "";
         this.shown = "";
         this.font = null;
@@ -78,9 +121,9 @@ final class MinimalScene implements SceneRenderer {
         float x = cover.right() + 12.0F;
         float room = card.right() - 12.0F - x;
         Fonts.Face tf = StudioDraw.faceFor(Fonts.Face.UI_BOLD, v.title());
-        Draw.text(g, tf, StudioDraw.ellipsize(tf, v.title(), 14.0F, room), x, card.y() + 11.0F, 14.0F, -789256);
+        Draw.text(g, tf, this.titleFit.get(tf, v.title(), 14.0F, 14.0F, room), x, card.y() + 11.0F, 14.0F, -789256);
         Fonts.Face af = StudioDraw.faceFor(Fonts.Face.UI, v.artist());
-        Draw.text(g, af, StudioDraw.ellipsize(af, v.artist(), 11.5F, room), x, card.y() + 29.0F, 11.5F, -5656899);
+        Draw.text(g, af, this.artistFit.get(af, v.artist(), 11.5F, 11.5F, room), x, card.y() + 29.0F, 11.5F, -5656899);
         this.drawLine(g, v, look, x, card.y() + 47.0F, room, nowMs);
         g.pose().popMatrix();
     }
@@ -88,9 +131,14 @@ final class MinimalScene implements SceneRenderer {
     private void drawLine(GuiGraphics g, PlaybackView v, Look look, float x, float y, float room, long nowMs) {
         boolean lyrics = v.lyricsState() == PlaybackView.LyricsState.WORD_TIMED || v.lyricsState() == PlaybackView.LyricsState.LINE_TIMED;
         if (!lyrics) {
-            String status = I18n.get("lyrica.studio.status." + ViewText.status(v).name().toLowerCase(Locale.ROOT));
+            ViewText.Status st = ViewText.status(v);
+            if (st != this.statusFor) {
+                this.statusFor = st;
+                this.statusText = I18n.get("lyrica.studio.status." + st.name().toLowerCase(Locale.ROOT));
+            }
+
             Fonts.Face f = Fonts.Face.UI;
-            Draw.text(g, f, StudioDraw.ellipsize(f, status, 12.0F, room), x, y + 0.5F, 12.0F, -7235672);
+            Draw.text(g, f, this.statusFit.get(f, this.statusText, 12.0F, 12.0F, room), x, y + 0.5F, 12.0F, -7235672);
         } else if (v.words().length != 0) {
             if (v.lineIndex() != this.lineIndex || v.lineStartMs() != this.lineStartMs) {
                 this.lineIndex = v.lineIndex();
@@ -109,7 +157,10 @@ final class MinimalScene implements SceneRenderer {
 
             int argb = Theme.alpha(LyricText.highlight(look, v.palette()), alpha);
             if (argb >>> 24 >= 4) {
-                Draw.text(g, this.face, StudioDraw.ellipsize(this.face, this.shown, 13.0F, room), x, y, 13.0F, argb);
+                // shrink to fit (down to 10 px) before cutting the line with an ellipsis
+                String text = this.lineFit.get(this.face, this.shown, 13.0F, 10.0F, room);
+                float size = this.lineFit.size;
+                Draw.text(g, this.face, text, x, y + (13.0F - size) / 2.0F, size, argb);
             }
         }
     }

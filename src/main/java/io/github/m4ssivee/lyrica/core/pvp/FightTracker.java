@@ -28,13 +28,19 @@ public final class FightTracker {
     }
 
     public void tick(long nowMs, boolean holdingWeapon, float healthFraction, boolean onListedServer, int triggerMask, PvpMode mode, int calmSeconds) {
+        PvpMode was = this.mode;
         this.mode = mode == null ? PvpMode.AUTOMATIC : mode;
         boolean hit = this.hitPending;
         this.hitPending = false;
         if (this.mode == PvpMode.OFF) {
             this.override = null;
             this.set(nowMs, false);
-        } else if (this.mode != PvpMode.KEY_ONLY) {
+        } else if (this.mode == PvpMode.KEY_ONLY) {
+            if (was != PvpMode.KEY_ONLY) {
+                // an automatic fight does not carry over: only the key decides from now on
+                this.set(nowMs, this.override != null && this.override);
+            }
+        } else {
             boolean hitTrigger = (triggerMask & 1) != 0 && hit;
             boolean active = hitTrigger
                 || (triggerMask & 2) != 0 && holdingWeapon

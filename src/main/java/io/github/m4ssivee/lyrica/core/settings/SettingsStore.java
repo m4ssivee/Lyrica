@@ -81,6 +81,8 @@ public final class SettingsStore {
             }
         }
 
+        // a kind this version does not know (after a downgrade or rename) keeps the scene, as a Stage
+        s.custom.replaceAll(c -> c != null && c.kind() == null ? new Scene(c.id(), c.name(), SceneKind.STAGE, c.builtIn(), c.look()) : c);
         s.custom.removeIf(c -> c == null || c.id() == null || c.name() == null || c.kind() == null || c.look() == null);
         s.custom.forEach(c -> c.look().clamp());
         s.clamp();

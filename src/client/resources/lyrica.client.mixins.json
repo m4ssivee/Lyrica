@@ -1,6 +1,7 @@
 {
   "required": false,
   "package": "io.github.m4ssivee.lyrica.client.mixin",
+  "plugin": "io.github.m4ssivee.lyrica.client.LyricaMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": ["HandMixin", "NameTagMixin"],
   "injectors": {"defaultRequire": 0}

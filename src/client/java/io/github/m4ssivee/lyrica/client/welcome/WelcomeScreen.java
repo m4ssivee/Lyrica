@@ -77,7 +77,7 @@ public final class WelcomeScreen extends Screen {
             case 0:
                 this.root.add(new WelcomeSteps.MusicCard(new Rect(484.0F, top, 712.0F, 140.0F), this.openedMs));
                 this.root.add(new Label(new Rect(484.0F, top + 162.0F, 712.0F, 22.0F), I18n.get("lyrica.player.question"), Fonts.Face.UI_BOLD, 15.0F, -789256));
-                this.root.add(new PlayerPicker(new Rect(484.0F, top + 194.0F, 712.0F, 96.0F), null, 150.0F));
+                this.root.add(new PlayerPicker(new Rect(484.0F, top + 194.0F, 712.0F, 96.0F), null, 150.0F, true));
                 break;
             case 1:
                 float cw = 228.0F;
@@ -296,6 +296,7 @@ public final class WelcomeScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() {
-        return false;
+        // pauses singleplayer like any menu: it opens by itself, mobs must not attack while it is read
+        return true;
     }
 }

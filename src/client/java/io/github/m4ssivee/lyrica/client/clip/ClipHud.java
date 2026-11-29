@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.clip;
 
+import io.github.m4ssivee.lyrica.client.Guard;
+import io.github.m4ssivee.lyrica.client.LyricaMixinPlugin;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
 import io.github.m4ssivee.lyrica.client.ui.Theme;
@@ -15,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.Identifier;
+import org.slf4j.LoggerFactory;
 
 @Environment(EnvType.CLIENT)
 public final class ClipHud {
@@ -24,6 +27,8 @@ public final class ClipHud {
     private static final String[] NUMBERS = new String[]{"", "1", "2", "3"};
     private static FrameGuide tagFor;
     private static String tag = "";
+    private static String tagLang = "";
+    private static int unavailable;
 
     private ClipHud() {
     }
@@ -43,17 +48,37 @@ public final class ClipHud {
         );
         hide(4, VanillaHudElements.CHAT);
         hide(16, VanillaHudElements.CROSSHAIR);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("lyrica", "clip"), ClipHud::render);
+        // render-time only: the game keeps its state, the element is just not drawn while recording
+        hide(64, VanillaHudElements.SCOREBOARD);
+        hide(128, VanillaHudElements.STATUS_EFFECTS);
+        hide(256, VanillaHudElements.BOSS_BAR);
+        hide(512, VanillaHudElements.SUBTITLES);
+        hide(1024, VanillaHudElements.TITLE_AND_SUBTITLE, VanillaHudElements.OVERLAY_MESSAGE);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("lyrica", "clip"), (g, d) -> Guard.run("clip.hud", () -> render(g, d)));
     }
 
     private static void hide(int bit, Identifier... ids) {
         for (Identifier id : ids) {
-            HudElementRegistry.replaceElement(id, old -> (g, d) -> {
-                if (!ClipMode.hides(bit)) {
-                    old.render(g, d);
-                }
-            });
+            try {
+                HudElementRegistry.replaceElement(id, old -> (g, d) -> {
+                    if (!Guard.test("clip.hide", () -> ClipMode.hides(bit), false)) {
+                        old.render(g, d);
+                    }
+                });
+            } catch (RuntimeException | LinkageError e) {
+                unavailable |= bit;
+                LoggerFactory.getLogger("lyrica").warn("Clip mode cannot hide {} on this version", id, e);
+            }
         }
+    }
+
+    /** Whether clip mode can hide the elements of this bit on this game version. */
+    public static boolean available(int bit) {
+        if (bit == 2 && !LyricaMixinPlugin.handHooked() || bit == 8 && !LyricaMixinPlugin.nameTagHooked()) {
+            return false;
+        }
+
+        return (unavailable & bit) == 0;
     }
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
@@ -112,8 +137,10 @@ public final class ClipHud {
         float cw = Draw.width(Fonts.Face.UI, cap, size);
         Draw.rounded(g, new Rect(r.x() + pad, captionY + 3.0F, cw + 8.0F, size + 5.0F), 3.0F, -1728053248);
         Draw.text(g, Fonts.Face.UI, cap, r.x() + pad + 4.0F, captionY + 5.5F, size, Theme.white(0.9F));
-        if (guide != tagFor) {
+        String lang = Minecraft.getInstance().getLanguageManager().getSelected();
+        if (guide != tagFor || !lang.equals(tagLang)) {
             tagFor = guide;
+            tagLang = lang;
             tag = I18n.get("lyrica.clip.frameTag", I18n.get("lyrica.clip.guide." + guide.name().toLowerCase()));
         }
 

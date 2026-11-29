@@ -35,7 +35,8 @@ final class FxPipelines {
 
     private static boolean irisLoaded() {
         try {
-            return FabricLoader.getInstance().isModLoaded("iris");
+            FabricLoader f = FabricLoader.getInstance();
+            return f.isModLoaded("iris") || f.isModLoaded("oculus");
         } catch (Throwable t) {
             return false;
         }
@@ -103,7 +104,7 @@ final class FxPipelines {
         RenderPipeline wallAdd = null;
         if (irisLoaded()) {
             broken = true;
-            LOGGER.info("Lyrica effects: Iris is loaded, using the game's text render types");
+            LOGGER.info("Lyrica effects: a shader mod (Iris) is loaded, using the game's text render types");
         } else {
             try {
                 see = RenderPipelines.register(base("fx_see_through").withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).build());

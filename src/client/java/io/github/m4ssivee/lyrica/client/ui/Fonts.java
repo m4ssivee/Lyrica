@@ -63,7 +63,7 @@ public final class Fonts {
 
             Optional<Path> ttf;
             try (Stream<Path> files = Files.list(fontDir)) {
-                ttf = files.filter(f -> Files.isRegularFile(f) && f.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ttf"))
+                ttf = files.filter(f -> Files.isRegularFile(f) && f.getFileName().toString().toLowerCase(Locale.ROOT).matches(".*\\.(ttf|otf)"))
                     .min(Comparator.comparing(f -> f.getFileName().toString().toLowerCase(Locale.ROOT)));
             }
 

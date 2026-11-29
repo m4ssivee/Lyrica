@@ -48,4 +48,32 @@ class SettingsTest {
         assertEquals("stage", s.activeScene);
         assertEquals(3, s.calmSeconds);
     }
+
+    @Test
+    void newClipHideOptionsStartOnForOldSettings(@TempDir Path dir) throws Exception {
+        // saved before scoreboard / effects / boss bar / subtitles / titles existed; chat (4) was off
+        Files.writeString(dir.resolve("settings.json"), "{\"clipHide\": 51}");
+        Settings s = new SettingsStore(dir).load();
+        assertEquals(51 | Settings.CLIP_HIDE_NEW, s.clipHide);
+        // turning one of them off sticks
+        s.clipHide &= ~64;
+        s.clamp();
+        assertEquals(0, s.clipHide & 64);
+    }
+
+    @Test
+    void freshSettingsHideEverythingNewWhileRecording() {
+        Settings s = new Settings();
+        s.clamp();
+        assertEquals(Settings.CLIP_HIDE_NEW, s.clipHide & Settings.CLIP_HIDE_NEW);
+    }
+
+    @Test
+    void customScenesWithAnUnknownKindAreKeptAsStage(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("settings.json"),
+            "{\"custom\": [{\"id\": \"mine\", \"name\": \"Mine\", \"kind\": \"HOLOGRAM\", \"look\": {}}]}");
+        Settings s = new SettingsStore(dir).load();
+        assertEquals(1, s.custom.size());
+        assertEquals(SceneKind.STAGE, s.custom.get(0).kind());
+    }
 }

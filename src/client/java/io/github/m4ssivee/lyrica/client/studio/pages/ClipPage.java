@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import io.github.m4ssivee.lyrica.client.clip.ClipHud;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
@@ -30,8 +31,10 @@ public final class ClipPage implements Page {
     private static final float START_H = 44.0F;
     private static final float FOOTER_H = 44.0F;
     private static final List<FrameGuide> GUIDES = List.of(FrameGuide.R9_16, FrameGuide.R1_1, FrameGuide.R16_9, FrameGuide.OFF);
-    private static final int[] HIDE_BITS = new int[]{1, 2, 4, 8, 16, 32};
-    private static final String[] HIDE_KEYS = new String[]{"hotbar", "hand", "chat", "nameTags", "crosshair", "songCard"};
+    private static final int[] HIDE_BITS = new int[]{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024};
+    private static final String[] HIDE_KEYS = new String[]{
+        "hotbar", "hand", "chat", "nameTags", "crosshair", "songCard", "scoreboard", "effects", "bossBar", "subtitles", "titles"
+    };
     private final String title;
 
     public ClipPage(String title) {
@@ -118,18 +121,21 @@ public final class ClipPage implements Page {
             this.hideY = y;
             y += 21.0F;
 
+            // two columns: eleven switches would not fit one under the other
+            float colW = (w - 10.0F) / 2.0F;
             for (int i = 0; i < ClipPage.HIDE_BITS.length; i++) {
                 int bit = ClipPage.HIDE_BITS[i];
-                this.add(
-                    new Toggle(
-                        new Rect(x, y, w, 34.0F),
-                        I18n.get("lyrica.clip.hide." + ClipPage.HIDE_KEYS[i]),
-                        () -> (ClipPage.settings().clipHide & bit) != 0,
-                        v -> ClipPage.edit((ClipPage.settings().clipHide & bit) != 0 != v, s -> s.clipHide ^= bit)
-                    )
+                Toggle t = new Toggle(
+                    new Rect(x + (i % 2) * (colW + 10.0F), y + (i / 2) * 34.0F, colW, 34.0F),
+                    I18n.get("lyrica.clip.hide." + ClipPage.HIDE_KEYS[i]),
+                    () -> (ClipPage.settings().clipHide & bit) != 0,
+                    v -> ClipPage.edit((ClipPage.settings().clipHide & bit) != 0 != v, s -> s.clipHide ^= bit)
                 );
-                y += 34.0F;
+                t.disabledWhen(() -> ClipHud.available(bit) ? null : I18n.get("lyrica.clip.hide.unavailable"));
+                this.add(t);
             }
+
+            y += (ClipPage.HIDE_BITS.length + 1) / 2 * 34.0F;
 
             this.dividerY = y + 6.0F;
             y += 12.0F;

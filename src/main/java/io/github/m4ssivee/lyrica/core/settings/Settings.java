@@ -18,7 +18,12 @@ public final class Settings {
     public boolean enabled = true;
     public boolean firstRunDone = false;
     public FrameGuide clipGuide = FrameGuide.R9_16;
-    public int clipHide = 55;
+    /** Clip-mode hide bits added in 2.0.3: scoreboard, effect icons, boss bars, subtitles, titles. */
+    public static final int CLIP_HIDE_NEW = 64 | 128 | 256 | 512 | 1024;
+    public static final int CLIP_HIDE_ALL = 2047;
+    public int clipHide = 55 | CLIP_HIDE_NEW;
+    /** Hide bits the player has already had a say on; new ones start on. */
+    public int clipHideKnown = 0;
     public boolean clipCountdown = false;
     public boolean clipMaxIntensity = false;
     public PvpMode pvpMode = PvpMode.AUTOMATIC;
@@ -44,7 +49,9 @@ public final class Settings {
             this.fightStyle = FightStyle.SMALL_LINE;
         }
 
-        this.clipHide &= 63;
+        this.clipHide |= CLIP_HIDE_NEW & ~this.clipHideKnown;
+        this.clipHideKnown = CLIP_HIDE_ALL;
+        this.clipHide &= CLIP_HIDE_ALL;
         this.fightTriggers &= 15;
         this.calmSeconds = Math.max(3, Math.min(30, this.calmSeconds));
         this.clearSpace = Math.max(0, Math.min(2, this.clearSpace));
@@ -78,6 +85,7 @@ public final class Settings {
         c.firstRunDone = this.firstRunDone;
         c.clipGuide = this.clipGuide;
         c.clipHide = this.clipHide;
+        c.clipHideKnown = this.clipHideKnown;
         c.clipCountdown = this.clipCountdown;
         c.clipMaxIntensity = this.clipMaxIntensity;
         c.pvpMode = this.pvpMode;
