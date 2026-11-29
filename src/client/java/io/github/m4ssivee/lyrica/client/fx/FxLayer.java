@@ -91,7 +91,7 @@ public final class FxLayer {
     private void frameUnsafe(Look look) {
         long now = System.nanoTime();
         this.meter.frame(now);
-        int step = this.gate.step(this.meter.avgMs());
+        int step = this.gate.step(this.meter.avgMs(), now / 1000000L);
         if (DEV && (step != this.lastStep || now - this.lastLogNs > 10000000000L)) {
             this.lastLogNs = now;
             LOGGER.info("Effects: {} ms per frame, step {}", String.format("%.1f", this.meter.avgMs()), step);

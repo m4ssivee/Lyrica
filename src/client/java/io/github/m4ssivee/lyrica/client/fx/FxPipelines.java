@@ -24,6 +24,8 @@ final class FxPipelines {
     private static final Logger LOGGER = LoggerFactory.getLogger("lyrica");
     private static final RenderPipeline SEE_THROUGH;
     private static final RenderPipeline ON_WALL;
+    private static final RenderPipeline ON_WALL_ADD;
+    private static final Map<Identifier, RenderType> WALL_ADD = new HashMap<>();
     private static final Map<Identifier, RenderType> SEE = new HashMap<>();
     private static final Map<Identifier, RenderType> WALL = new HashMap<>();
     private static volatile boolean broken;
@@ -37,6 +39,11 @@ final class FxPipelines {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Glow textures are added to the wall's light (alpha-weighted additive), not blended over it. */
+    private static boolean additive(Identifier texture, boolean onWall) {
+        return onWall && ON_WALL_ADD != null && texture.getPath().startsWith("textures/fx/glow");
     }
 
     private static Builder base(String name) {
@@ -70,13 +77,14 @@ final class FxPipelines {
             return onWall ? RenderTypes.textPolygonOffset(texture) : RenderTypes.textSeeThrough(texture);
         }
 
-        Map<Identifier, RenderType> m = onWall ? WALL : SEE;
+        boolean add = additive(texture, onWall);
+        Map<Identifier, RenderType> m = add ? WALL_ADD : (onWall ? WALL : SEE);
         RenderType t = m.get(texture);
         if (t == null) {
             try {
                 t = RenderType.create(
-                    "lyrica_fx_" + (onWall ? "wall_" : "see_") + texture.getPath(),
-                    RenderSetup.builder(onWall ? ON_WALL : SEE_THROUGH).withTexture("Sampler0", texture).createRenderSetup()
+                    "lyrica_fx_" + (add ? "add_" : (onWall ? "wall_" : "see_")) + texture.getPath(),
+                    RenderSetup.builder(add ? ON_WALL_ADD : (onWall ? ON_WALL : SEE_THROUGH)).withTexture("Sampler0", texture).createRenderSetup()
                 );
             } catch (Throwable e) {
                 fail(e);
@@ -92,6 +100,7 @@ final class FxPipelines {
     static {
         RenderPipeline see = null;
         RenderPipeline wall = null;
+        RenderPipeline wallAdd = null;
         if (irisLoaded()) {
             broken = true;
             LOGGER.info("Lyrica effects: Iris is loaded, using the game's text render types");
@@ -99,6 +108,9 @@ final class FxPipelines {
             try {
                 see = RenderPipelines.register(base("fx_see_through").withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).build());
                 wall = RenderPipelines.register(base("fx_on_wall").withDepthBias(-1.0F, -10.0F).build());
+                wallAdd = RenderPipelines.register(
+                    base("fx_on_wall_add").withBlend(BlendFunction.LIGHTNING).withDepthBias(-1.0F, -10.0F).build()
+                );
             } catch (Throwable t) {
                 fail(t);
             }
@@ -106,5 +118,6 @@ final class FxPipelines {
 
         SEE_THROUGH = see;
         ON_WALL = wall;
+        ON_WALL_ADD = wallAdd;
     }
 }

@@ -59,6 +59,18 @@ public final class KineticTimeline {
         return heightAtOne <= 0.0F ? s : Math.min(s, boxHeight / heightAtOne);
     }
 
+    /**
+     * Size of a stretch word: fitted on its normal width (with the pop overshoot), and on its fully
+     * stretched width against the whole box (no overshoot), so a long stretch does not shrink the word
+     * for its whole life.
+     */
+    public static float stretchFitScale(float scale, float restW, float fullW, float h, float tiltDeg, float boxW, float boxH) {
+        float[] rest = extent(restW, h, tiltDeg);
+        float s = fitScale(scale, 2.0F * rest[0], 2.0F * rest[1] / 1.35F, boxW, boxH);
+        float[] full = extent(fullW, h, tiltDeg);
+        return fitScale(s, 2.0F * full[0] / 1.35F, boxW);
+    }
+
     public static float[] extent(float w, float h, float tiltDeg) {
         double r = Math.toRadians(tiltDeg);
         double c = Math.abs(Math.cos(r));

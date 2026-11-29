@@ -258,9 +258,14 @@ final class KineticScene implements SceneRenderer {
 
             for (int i = 0; i < n && i < this.slots.length; i++) {
                 KineticPlan.Slot slot = this.slots[i];
-                float w = (i == l.stretch.word() ? l.widths[i] : MotionDraw.slotWidth(l, i, Long.MIN_VALUE)) * unitBlocks;
-                float[] e1 = KineticTimeline.extent(w, h, slot.tiltDeg());
-                float size = KineticTimeline.fitScale(slot.scale(), 2.0F * e1[0], 2.0F * e1[1] / 1.35F, bw, bh);
+                float w = MotionDraw.slotWidth(l, i, Long.MIN_VALUE) * unitBlocks;
+                float size;
+                if (i == l.stretch.word()) {
+                    size = KineticTimeline.stretchFitScale(slot.scale(), w, l.widths[i] * unitBlocks, h, slot.tiltDeg(), bw, bh);
+                } else {
+                    float[] e1 = KineticTimeline.extent(w, h, slot.tiltDeg());
+                    size = KineticTimeline.fitScale(slot.scale(), 2.0F * e1[0], 2.0F * e1[1] / 1.35F, bw, bh);
+                }
                 float[] e = KineticTimeline.extent(w * size, h * size, slot.tiltDeg());
                 double r = Math.toRadians(slot.tiltDeg());
                 this.fitSize[i] = size;
@@ -268,7 +273,12 @@ final class KineticScene implements SceneRenderer {
                 this.fitCos[i] = (float)Math.abs(Math.cos(r));
                 this.fitSin[i] = (float)Math.abs(Math.sin(r));
                 this.fitH[i] = h;
-                this.fitX[i] = KineticTimeline.clampCentre(this.fitSlotX[i], e[0], bw / 2.0F);
+                float halfX = e[0];
+                if (i == l.stretch.word()) {
+                    halfX = Math.max(halfX, KineticTimeline.extent(l.widths[i] * unitBlocks * size, h * size, slot.tiltDeg())[0] / 1.35F);
+                }
+
+                this.fitX[i] = KineticTimeline.clampCentre(this.fitSlotX[i], halfX, bw / 2.0F);
                 this.fitY[i] = KineticTimeline.clampCentre(slot.y() * bh / 2.0F, e[1], bh / 2.0F);
             }
         }

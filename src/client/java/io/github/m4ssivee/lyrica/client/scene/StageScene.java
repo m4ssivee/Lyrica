@@ -142,7 +142,8 @@ final class StageScene implements SceneRenderer, StageLines.Placer {
                 for (int i = 0; i < n; i++) {
                     StageLines.Line line = alive.get(i);
                     LyricText.Layout l = this.layouts[i];
-                    if (i > 0) {
+                    if (i > 0 && line.spot() == alive.get(i - 1).spot()) {
+                        // only lines stacked at the same spot push each other up
                         LyricText.Layout newer = this.layouts[i - 1];
                         float step = newer.height() - newer.size / 2.0F + 14.0F + l.size / 2.0F;
                         lift += i == 1 ? step * progress : step;
