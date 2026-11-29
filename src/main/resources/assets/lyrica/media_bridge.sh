@@ -6,10 +6,38 @@
 CMDFILE="$1"
 THUMBDIR="$2"
 SRCFILE="$3"
-JS="$(dirname "$0")/media_bridge.js"
+BASE="$(dirname "$0")"
+# per process: two games never share these
+JS="$BASE/media_bridge-$$.js"
+WEBCACHE="$BASE/web-$$.json"
+OUT="$BASE/out-$$.txt"
+cleanup() { rm -f "$JS" "$WEBCACHE" "$OUT" "$CMDFILE.work"; }
+trap cleanup EXIT
+trap 'exit 0' TERM INT HUP
 
 cat > "$JS" <<'JSEOF'
 ObjC.import('Foundation');
+
+// the shell's own quoting (like AppleScript's "quoted form of"): safe for any path, quotes included
+function q(s) {
+    return "'" + String(s).replace(/'/g, "'\\''") + "'";
+}
+
+// JSON with every non-ASCII character escaped: the game reads it right whatever the output encoding is
+function ascii(s) {
+    return s.replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); });
+}
+
+function readFile(path) {
+    try {
+        var s = $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null);
+        return s ? ObjC.unwrap(s) : '';
+    } catch (e) { return ''; }
+}
+
+function writeFile(path, text) {
+    try { $.NSString.alloc.initWithUTF8String(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null); } catch (e) { }
+}
 
 function hashKey(s) {
     var h = 5381;
@@ -58,21 +86,24 @@ function saveCover(chosen, track, path) {
         if (chosen.name === 'Spotify') {
             var url = String(track.artworkUrl());
             Application.currentApplication().includeStandardAdditions = true;
-            Application.currentApplication().doShellScript("/usr/bin/curl -sfL -m 10 -o '" + path + "' '" + url + "'");
+            Application.currentApplication().doShellScript('/usr/bin/curl -sfL -m 10 -o ' + q(path) + ' ' + q(url));
             if (fm.fileExistsAtPath(path)) { return path; }
             console.log('cover download produced no file: ' + url);
         } else {
-            var script = 'tell application "Music" to set d to raw data of artwork 1 of current track\n' +
-                'set f to open for access POSIX file "' + path + '" with write permission\n' +
-                'set eof f to 0\nwrite d to f\nclose access f';
+            // the path goes in as an argument, never inside the script text
+            var lines = ['on run argv', 'tell application "Music" to set d to raw data of artwork 1 of current track',
+                'set f to open for access POSIX file (item 1 of argv) with write permission', 'set eof f to 0',
+                'write d to f', 'close access f', 'end run'];
+            var cmd = '/usr/bin/osascript';
+            for (var li = 0; li < lines.length; li++) { cmd += ' -e ' + q(lines[li]); }
             Application.currentApplication().includeStandardAdditions = true;
-            Application.currentApplication().doShellScript("/usr/bin/osascript -e '" + script.replace(/'/g, "'\\''") + "'");
+            Application.currentApplication().doShellScript(cmd + ' ' + q(path));
             if (fm.fileExistsAtPath(path)) { return path; }
         }
     } catch (e) { console.log('cover failed: ' + e); }
     try {
         Application.currentApplication().includeStandardAdditions = true;
-        Application.currentApplication().doShellScript("/usr/bin/touch '" + path + ".fail'");
+        Application.currentApplication().doShellScript('/usr/bin/touch ' + q(path + '.fail'));
     } catch (e) { }
     return '';
 }
@@ -184,8 +215,10 @@ function webJson(c) {
 
 function run(argv) {
     var thumbDir = argv[0] || '';
-    var cmd = argv[1] || '';
+    var cmds = String(argv[1] || '').split(',').filter(function (c) { return c.length > 0; });
     var pref = String(argv[2] || '').toLowerCase();
+    var webTick = argv[3] === '1';
+    var webCache = argv[4] || '';
     if (pref === 'auto') { pref = ''; }
     var list = candidates();
     if (pref) {
@@ -194,14 +227,35 @@ function run(argv) {
         for (var q = 0; q < list.length; q++) { (list[q].name.toLowerCase().indexOf(pref) >= 0 ? mine : rest).push(list[q]); }
         list = mine.concat(rest);
     }
-    if (list.length && cmd) { applyCommand(list[0], cmd); list = candidates(); }
+    // every command of the batch, in order
+    if (list.length && cmds.length) {
+        for (var ci = 0; ci < cmds.length; ci++) { applyCommand(list[0], cmds[ci]); }
+        list = candidates();
+    }
     var problems = [];
     var native = [];
     for (var i = 0; i < list.length; i++) {
         try { native.push({ name: list[i].name, playing: list[i].playing, json: read(list[i], thumbDir) }); }
         catch (e) { problems.push(list[i].name + ': ' + String(e)); }
     }
-    var web = browserCandidates(problems);
+    // browsers are slow to ask (every tab of every browser): every 2 s at most, and only while no native
+    // player is playing (or the picked player is not a native one); in between, the last answer is reused
+    var nativePlaying = false, prefNative = false;
+    for (var np = 0; np < native.length; np++) {
+        if (native[np].playing) { nativePlaying = true; }
+        if (pref && native[np].name.toLowerCase().indexOf(pref) >= 0) { prefNative = true; }
+    }
+    var wantWeb = pref ? !prefNative : !nativePlaying;
+    var web = [];
+    if (wantWeb && webTick) {
+        web = browserCandidates(problems);
+        if (webCache) { writeFile(webCache, JSON.stringify({ at: Date.now(), web: web })); }
+    } else if (wantWeb && webCache) {
+        try {
+            var cached = JSON.parse(readFile(webCache) || '{}');
+            if (cached.web && Date.now() - Number(cached.at) < 3000) { web = cached.web; }
+        } catch (e) { web = []; }
+    }
     var sessions = [];
     for (var s1 = 0; s1 < native.length; s1++) {
         try { var o = JSON.parse(native[s1].json); sessions.push({ app: o.app, title: o.title, artist: o.artist, status: o.status }); } catch (e) { }
@@ -209,39 +263,59 @@ function run(argv) {
     for (var s2 = 0; s2 < web.length; s2++) {
         sessions.push({ app: web[s2].name, title: web[s2].title, artist: web[s2].artist, status: web[s2].playing ? 'Playing' : 'Paused' });
     }
-    var head = JSON.stringify({ sessions: sessions }) + '\n';
+    var head = ascii(JSON.stringify({ sessions: sessions })) + '\n';
     if (pref) {
         for (var p1 = 0; p1 < native.length; p1++) {
-            if (native[p1].name.toLowerCase().indexOf(pref) >= 0) { return head + native[p1].json; }
+            if (native[p1].name.toLowerCase().indexOf(pref) >= 0) { return head + ascii(native[p1].json); }
         }
         for (var p2 = 0; p2 < web.length; p2++) {
-            if (web[p2].name.toLowerCase().indexOf(pref) >= 0) { return head + webJson(web[p2]); }
+            if (web[p2].name.toLowerCase().indexOf(pref) >= 0) { return head + ascii(webJson(web[p2])); }
         }
     }
     // a player that is playing right now wins, native players first
-    for (var n = 0; n < native.length; n++) { if (native[n].playing) { return head + native[n].json; } }
-    for (var w2 = 0; w2 < web.length; w2++) { if (web[w2].playing) { return head + webJson(web[w2]); } }
-    if (native.length) { return head + native[0].json; }
-    if (web.length) { return head + webJson(web[0]); }
-    if (list.length === 0 && problems.length === 0) { return head + JSON.stringify({ status: 'None' }); }
-    return JSON.stringify({ status: 'Error', message: problems.join(' | ') });
+    for (var n = 0; n < native.length; n++) { if (native[n].playing) { return head + ascii(native[n].json); } }
+    for (var w2 = 0; w2 < web.length; w2++) { if (web[w2].playing) { return head + ascii(webJson(web[w2])); } }
+    if (native.length) { return head + ascii(native[0].json); }
+    if (web.length) { return head + ascii(webJson(web[0])); }
+    // nothing found: always the session list and "None"; problems (e.g. a browser without permission) go aside
+    var none = { status: 'None' };
+    if (problems.length) { none.problems = problems.join(' | '); }
+    return head + ascii(JSON.stringify(none));
 }
 JSEOF
 
+TICK=0
 while true; do
     # the game is gone (closed or crashed): stop instead of running on in the background
     kill -0 "$PPID" 2>/dev/null || exit 0
     CMD=""
     if [ -f "$CMDFILE" ]; then
-        CMDS=$(cat "$CMDFILE" 2>/dev/null)
-        rm -f "$CMDFILE"
-        CMD=$(printf '%s\n' "$CMDS" | tail -n 1 | tr -d '[:space:]')
+        # renamed first, so a command the game appends meanwhile goes to a new file instead of being lost
+        if mv -f "$CMDFILE" "$CMDFILE.work" 2>/dev/null; then
+            CMD=$(tr -d ' \t\r' < "$CMDFILE.work" | grep -v '^$' | tr '\n' ',')
+            rm -f "$CMDFILE.work"
+        fi
     fi
+    case ",$CMD" in *,quit,*) exit 0 ;; esac
     SRC=""
     if [ -n "$SRCFILE" ] && [ -f "$SRCFILE" ]; then SRC=$(head -c 64 "$SRCFILE" 2>/dev/null | tr -d '\r\n'); fi
-    LINE=$("${OSASCRIPT:-/usr/bin/osascript}" -l JavaScript "$JS" "$THUMBDIR" "$CMD" "$SRC")
-    if [ -n "$LINE" ]; then
-        printf '%s\n' "$LINE"
+    WEB=0
+    if [ $((TICK % 4)) -eq 0 ]; then WEB=1; fi
+    TICK=$((TICK + 1))
+    # osascript can hang (a permission prompt, a stuck player): 8 s at most
+    "${OSASCRIPT:-/usr/bin/osascript}" -l JavaScript "$JS" "$THUMBDIR" "$CMD" "$SRC" "$WEB" "$WEBCACHE" > "$OUT" &
+    OPID=$!
+    WAITED=0
+    while kill -0 "$OPID" 2>/dev/null; do
+        if [ "$WAITED" -ge 80 ]; then kill -9 "$OPID" 2>/dev/null; break; fi
+        sleep 0.1
+        WAITED=$((WAITED + 1))
+    done
+    wait "$OPID" 2>/dev/null
+    if [ "$WAITED" -ge 80 ]; then
+        printf '%s\n' '{"status":"None","problems":"the player did not answer within 8 s"}'
+    elif [ -s "$OUT" ]; then
+        cat "$OUT"
     fi
     sleep 0.5
 done

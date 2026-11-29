@@ -11,6 +11,45 @@ public final class BridgeParser {
     private BridgeParser() {
     }
 
+    /** What a bridge line is. */
+    public enum Kind {
+        SESSIONS,
+        TRACK,
+        NONE,
+        ERROR,
+        OTHER
+    }
+
+    public static BridgeParser.Kind kind(String line) {
+        if (line == null) {
+            return BridgeParser.Kind.OTHER;
+        }
+        String trimmed = line.trim();
+        if (trimmed.isEmpty() || trimmed.charAt(0) != '{') {
+            return BridgeParser.Kind.OTHER;
+        }
+        try {
+            JsonElement root = JsonParser.parseString(trimmed);
+            if (!root.isJsonObject()) {
+                return BridgeParser.Kind.OTHER;
+            }
+            JsonObject o = root.getAsJsonObject();
+            if (o.has("sessions")) {
+                return BridgeParser.Kind.SESSIONS;
+            }
+            String status = str(o, "status");
+            if (status.isEmpty()) {
+                return BridgeParser.Kind.OTHER;
+            }
+            if ("Error".equalsIgnoreCase(status)) {
+                return BridgeParser.Kind.ERROR;
+            }
+            return "None".equalsIgnoreCase(status) ? BridgeParser.Kind.NONE : BridgeParser.Kind.TRACK;
+        } catch (RuntimeException e) {
+            return BridgeParser.Kind.OTHER;
+        }
+    }
+
     public static NowPlaying parse(String line) {
         if (line == null) {
             return null;
@@ -99,7 +138,9 @@ public final class BridgeParser {
                 JsonObject o = JsonParser.parseString(line.trim()).getAsJsonObject();
                 String status = str(o, "status");
                 String message = str(o, "message");
-                return message.isEmpty() ? status : status + ": " + message;
+                String problems = str(o, "problems");
+                String out = message.isEmpty() ? status : status + ": " + message;
+                return problems.isEmpty() ? out : out + " (" + problems + ")";
             } catch (RuntimeException e) {
                 return "unreadable output";
             }
@@ -110,7 +151,7 @@ public final class BridgeParser {
 
     private static String str(JsonObject o, String key) {
         JsonElement e = o.get(key);
-        return e != null && !e.isJsonNull() ? e.getAsString() : "";
+        return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
     }
 
     private static long lng(JsonObject o, String key) {

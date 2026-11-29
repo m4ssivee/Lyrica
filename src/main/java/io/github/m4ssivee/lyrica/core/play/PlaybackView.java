@@ -28,6 +28,25 @@ public record PlaybackView(
     private static final String[] NO_WORDS = new String[0];
     private static final double[] NO_FILLS = new double[0];
 
+    /** The last line's words: views are rebuilt every frame, the line changes every few seconds. */
+    private static final class WordsCache {
+        private static Lyrics lyrics;
+        private static int index = -1;
+        private static String text;
+        private static String[] words;
+
+        static synchronized String[] of(Lyrics l, int i, String current) {
+            if (l != lyrics || i != index || !current.equals(text)) {
+                lyrics = l;
+                index = i;
+                text = current;
+                words = current.trim().split("\\s+");
+            }
+
+            return words;
+        }
+    }
+
     public static PlaybackView of(NowPlaying np, Lyrics lyrics, boolean searching, long nowMs, int offsetMs, Palette palette) {
         if (np != null && np.hasTrack()) {
             PlaybackView.PlayerState player = np.isPlaying()
@@ -84,7 +103,7 @@ public record PlaybackView(
                 }
 
                 if (!current.isEmpty()) {
-                    words = current.trim().split("\\s+");
+                    words = WordsCache.of(lyrics, index, current);
                     fills = Karaoke.timedFills(line, words, position);
                     if (fills == null) {
                         fills = Karaoke.wordFills(words, Karaoke.lineProgress(position, start, end));

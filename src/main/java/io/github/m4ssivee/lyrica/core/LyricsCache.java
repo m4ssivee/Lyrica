@@ -30,6 +30,8 @@ public final class LyricsCache {
             return Optional.empty();
         }
 
+        touch(file);
+
         try {
             JsonObject o = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
             if (o.has("format") && o.get("format").getAsInt() == 3) {
@@ -125,6 +127,35 @@ public final class LyricsCache {
             Files.writeString(tmp, o.toString(), StandardCharsets.UTF_8);
             Files.move(tmp, this.fileFor(key), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ignored) {
+        }
+    }
+
+    /** Deletes entries not read or written for keepMs; reading an entry keeps it. */
+    public int prune(long keepMs, long nowMs) {
+        int n = 0;
+        if (!Files.isDirectory(this.dir)) {
+            return 0;
+        }
+        try (java.util.stream.Stream<Path> files = Files.list(this.dir)) {
+            for (Path f : (Iterable<Path>)files::iterator) {
+                try {
+                    String name = f.getFileName().toString();
+                    if ((name.endsWith(".json") || name.endsWith(".tmp")) && Files.getLastModifiedTime(f).toMillis() < nowMs - keepMs) {
+                        Files.deleteIfExists(f);
+                        n++;
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+        }
+        return n;
+    }
+
+    private static void touch(Path file) {
+        try {
+            Files.setLastModifiedTime(file, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
+        } catch (IOException | RuntimeException ignored) {
         }
     }
 

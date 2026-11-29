@@ -8,6 +8,8 @@ import io.github.m4ssivee.lyrica.core.LyricsCache;
 import io.github.m4ssivee.lyrica.core.LyricsController;
 import io.github.m4ssivee.lyrica.core.LyricsLoader;
 import io.github.m4ssivee.lyrica.core.MediaBridge;
+import io.github.m4ssivee.lyrica.client.studio.StudioScreen;
+import io.github.m4ssivee.lyrica.client.welcome.WelcomeScreen;
 import io.github.m4ssivee.lyrica.core.NowPlaying;
 import io.github.m4ssivee.lyrica.core.Palette;
 import io.github.m4ssivee.lyrica.core.PlayerSession;
@@ -43,8 +45,15 @@ import org.slf4j.LoggerFactory;
 public final class Session {
     private static final Logger LOGGER = LoggerFactory.getLogger("lyrica");
     private static final long SAVE_DELAY_MS = 500L;
-    private static final long VIEW_REUSE_NS = 500000L;
+    /** One view per frame: rebuilt when at least 5 ms have passed. */
+    private static final long VIEW_REUSE_NS = 5000000L;
+    /** Out of the world with no Lyrica screen this long: the media helper is stopped. */
+    private static final long BRIDGE_IDLE_MS = 3000L;
+    private long bridgeIdleSinceMs = -1L;
+    private boolean bridgeWanted = true;
+    private final ExecutorService coverExecutor;
     private static Session instance;
+    private static final long CACHE_KEEP_MS = 90L * 24L * 3600L * 1000L;
     private final ExecutorService executor;
     private final ExecutorService studioExecutor;
     private final SaveWriter saver;
@@ -79,6 +88,8 @@ public final class Session {
         AtomicInteger n = new AtomicInteger();
         this.executor = Executors.newFixedThreadPool(2, r -> daemon(r, "Lyrica-Worker-" + n.incrementAndGet()));
         this.studioExecutor = Executors.newSingleThreadExecutor(r -> daemon(r, "Lyrica-Studio"));
+        // covers decode on their own thread, so a slow lyrics search never delays the new song's cover
+        this.coverExecutor = Executors.newSingleThreadExecutor(r -> daemon(r, "Lyrica-Cover"));
         this.store = new SettingsStore(dir);
         this.settings = this.store.load();
         this.scenes = new Scenes(this.settings);
@@ -89,8 +100,8 @@ public final class Session {
         this.fontDir = dir.resolve("fonts");
         this.bridge = MediaBridge.forGame(dir.resolve("bridge"));
         this.bridge.setSource(this.settings.playerSource);
-        this.cover = new CoverArt(this.studioExecutor);
-        this.coverSource = new CoverSource(this.studioExecutor, dir.resolve("covers"), this.cover::failedPath);
+        this.cover = new CoverArt(this.coverExecutor);
+        this.coverSource = new CoverSource(this.coverExecutor, dir.resolve("covers"), this.cover::failedPath);
         this.pick = new LyricsPick(
             this.executor, this.studioExecutor, new LrcLibClient(new JdkHttpGetter()), this.lrcDir, () -> this.offsetKey, () -> this.track, picked -> {
                 this.lyrics = picked;
@@ -98,9 +109,9 @@ public final class Session {
                 this.view = null;
             }
         );
-        LyricsLoader cached = new LyricsLoader.Cached(
-            new LrcLibClient(new JdkHttpGetter()), new LyricsCache(dir.resolve("cache")), this.executor, System::currentTimeMillis
-        );
+        LyricsCache cache = new LyricsCache(dir.resolve("cache"));
+        this.executor.execute(() -> cache.prune(CACHE_KEEP_MS, System.currentTimeMillis()));
+        LyricsLoader cached = new LyricsLoader.Cached(new LrcLibClient(new JdkHttpGetter()), cache, this.executor, System::currentTimeMillis);
         LyricsLoader loader = t -> cached.load(t).thenApply(result -> {
             LOGGER.info("Lyrics for '{}' by '{}': {} {}", t.title(), t.artist(), result.status(), result.message());
             return (LrcLibClient.Result)result;
@@ -137,7 +148,39 @@ public final class Session {
         return instance;
     }
 
+    /** The media helper runs only while it is needed: in a world, or with a Lyrica screen open. */
+    private void bridgeLife(Minecraft client) {
+        boolean needed = client.level != null || client.screen instanceof StudioScreen || WelcomeScreen.isOpen();
+        long now = System.currentTimeMillis();
+        if (needed) {
+            this.bridgeIdleSinceMs = -1L;
+            MediaBridge.Status st = this.bridge.status();
+            boolean retry = !this.bridgeWanted || st != MediaBridge.Status.FAILED;
+            if (!this.bridge.started() && st != MediaBridge.Status.UNSUPPORTED && retry) {
+                this.bridge.start();
+            }
+
+            this.bridgeWanted = true;
+        } else if (this.bridge.started() || this.bridgeWanted) {
+            if (this.bridgeIdleSinceMs < 0L) {
+                this.bridgeIdleSinceMs = now;
+            } else if (now - this.bridgeIdleSinceMs >= BRIDGE_IDLE_MS) {
+                this.bridgeIdleSinceMs = -1L;
+                this.bridgeWanted = false;
+                if (this.bridge.started()) {
+                    LOGGER.info("Media bridge stopped: out of the world");
+                    this.bridge.close();
+                }
+            }
+        }
+    }
+
+    public boolean bridgeAnswered() {
+        return this.bridge.answered();
+    }
+
     void tick(Minecraft client) {
+        this.bridgeLife(client);
         if (client.getOverlay() == null) {
             long now = System.currentTimeMillis();
             NowPlaying np = this.bridge.latest();
@@ -163,7 +206,7 @@ public final class Session {
 
     public PlaybackView view() {
         long nanos = System.nanoTime();
-        if (this.view == null || nanos - this.viewBuiltNs >= 500000L) {
+        if (this.view == null || nanos - this.viewBuiltNs >= VIEW_REUSE_NS) {
             this.viewBuiltNs = nanos;
             Palette palette = this.track.hasTrack() ? this.cover.palette() : null;
             this.view = PlaybackView.of(this.track, this.lyrics, this.searching, System.currentTimeMillis(), this.offsetMs, palette);
@@ -425,6 +468,7 @@ public final class Session {
         } finally {
             this.executor.shutdownNow();
             this.studioExecutor.shutdownNow();
+            this.coverExecutor.shutdownNow();
             this.saver.close(this.settings.copy());
             this.saveDueMs = 0L;
         }

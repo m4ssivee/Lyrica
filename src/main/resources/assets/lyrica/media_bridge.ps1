@@ -6,6 +6,7 @@ param(
 )
 
 # Lyrica media bridge: reads the Windows "now playing" session (SMTC) and prints one JSON object per line.
+# Output is UTF-8 (Turkish and other non-ASCII titles); this file itself must stay pure ASCII for PowerShell 5.1.
 # Works with Spotify, Apple Music, YouTube Music, browsers, etc. Windows PowerShell 5.1 compatible.
 
 $ErrorActionPreference = 'Stop'
@@ -20,11 +21,39 @@ $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-O
         $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
     })[0]
 
+# Some players (browsers, Electron apps, suspended UWP apps) never answer: wait 2 s at most.
 function Await($op, [Type]$resultType) {
     $task = $asTaskGeneric.MakeGenericMethod($resultType).Invoke($null, @($op))
-    $null = $task.Wait(-1)
+    if (-not $task.Wait(2000)) { throw 'timed out' }
     return $task.Result
 }
+
+# Exits on its own thread (even while the main loop waits on a player) when the game is gone or asks to quit.
+Add-Type -TypeDefinition @"
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+public static class LyricaWatch {
+    static Timer timer;
+    public static void Start(int parentPid, string commandFile) {
+        timer = new Timer(delegate(object state) {
+            try {
+                if (parentPid > 0) {
+                    bool alive = false;
+                    try { alive = !Process.GetProcessById(parentPid).HasExited; } catch (Exception) { alive = false; }
+                    if (!alive) { Environment.Exit(0); }
+                }
+                if (!String.IsNullOrEmpty(commandFile) && File.Exists(commandFile)) {
+                    string text = File.ReadAllText(commandFile);
+                    if (text.IndexOf("quit", StringComparison.OrdinalIgnoreCase) >= 0) { Environment.Exit(0); }
+                }
+            } catch (Exception) { }
+        }, null, 1000, 1000);
+    }
+}
+"@
+[LyricaWatch]::Start($ParentPid, $CommandFile)
 
 function Emit($obj) {
     [Console]::Out.WriteLine(($obj | ConvertTo-Json -Compress -Depth 4))
@@ -44,6 +73,7 @@ function Save-Thumbnail($props, [string]$key) {
 }
 
 function Run-Command([string]$cmd, $session) {
+    if ($cmd.Trim() -eq 'quit') { exit 0 }
     if ($null -eq $session) { return }
     try {
         switch ($cmd.Trim()) {
@@ -88,6 +118,8 @@ function Read-Source {
 $script:lastPickedApp = ''
 $script:lastPref = ''
 $script:lastSessionsAt = [DateTime]::MinValue
+# apps whose properties timed out are not asked again for a while (one hanging app must not stall the list)
+$script:slowUntil = @{}
 
 # Chooses the session to follow. Windows' own "current" session is simply the latest one to change, which is
 # often a browser video; this prefers the app the player picked, then a playing music app.
@@ -156,11 +188,14 @@ function Emit-Sessions($infos) {
         $list = @()
         foreach ($i in $infos) {
             $title = ''; $artist = ''
-            try {
-                $pr = Await ($i.s.TryGetMediaPropertiesAsync()) ($propsType)
-                $title = [string]$pr.Title
-                $artist = [string]$pr.Artist
-            } catch { }
+            $skip = $script:slowUntil.ContainsKey($i.app) -and $script:slowUntil[$i.app] -gt $now
+            if (-not $skip) {
+                try {
+                    $pr = Await ($i.s.TryGetMediaPropertiesAsync()) ($propsType)
+                    $title = [string]$pr.Title
+                    $artist = [string]$pr.Artist
+                } catch { $script:slowUntil[$i.app] = $now.AddSeconds(30) }
+            }
             $list += , @{ app = $i.app; title = $title; artist = $artist; status = $i.status }
         }
         # built by hand around ConvertTo-Json of each entry: PowerShell 5.1 turns a one-item array into an object
@@ -183,11 +218,14 @@ while ($true) {
     if ($ParentPid -gt 0 -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { exit 0 }
     $session = Pick-Session
 
-    # Commands from the mod (one word per line in the command file).
+    # Commands from the mod (one word per line in the command file). The file is renamed first, so a command
+    # the game appends meanwhile goes to a new file instead of being lost.
     if ($CommandFile -and (Test-Path -LiteralPath $CommandFile)) {
+        $work = $CommandFile + '.work'
         try {
-            $lines = Get-Content -LiteralPath $CommandFile -ErrorAction Stop
-            Remove-Item -LiteralPath $CommandFile -Force -ErrorAction SilentlyContinue
+            Move-Item -LiteralPath $CommandFile -Destination $work -Force -ErrorAction Stop
+            $lines = @(Get-Content -LiteralPath $work -Encoding UTF8 -ErrorAction Stop)
+            Remove-Item -LiteralPath $work -Force -ErrorAction SilentlyContinue
             foreach ($l in $lines) { Run-Command $l $session }
         } catch { }
     }
