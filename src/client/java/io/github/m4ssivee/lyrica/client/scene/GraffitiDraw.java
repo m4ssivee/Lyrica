@@ -86,7 +86,7 @@ final class GraffitiDraw {
             WordFill fillKind = LineMotion.pick(look.fill, w.seed);
             Exit exit = LineMotion.pick(look.exit, w.seed);
             this.sink.pxPerUnit = w.pxPerUnit;
-            this.sink.beginPlane(toWorld, (float)(w.x - ex), (float)(w.y - ey), (float)(w.z - ez), w.right, w.up, w.blocksPerUnit, w.canvas != null);
+            this.sink.beginPlane(toWorld, (float)(w.sx() - ex), (float)(w.sy() - ey), (float)(w.sz() - ez), w.right, w.up, w.blocksPerUnit, w.canvas != null);
             float y = -l.height() / 2.0F;
 
             for (int r = 0; r < l.rows.size(); r++) {
@@ -158,7 +158,7 @@ final class GraffitiDraw {
 
     void box(GraffitiDraw.Written w, LineBox b, boolean live, int tint, long nowMs, long posMs, Quaternionf toWorld, double ex, double ey, double ez) {
         LyricText.Layout l = w.layout;
-        this.sink.beginPlane(toWorld, (float)(w.x - ex), (float)(w.y - ey), (float)(w.z - ez), w.right, w.up, w.blocksPerUnit, w.canvas != null);
+        this.sink.beginPlane(toWorld, (float)(w.sx() - ex), (float)(w.sy() - ey), (float)(w.sz() - ez), w.right, w.up, w.blocksPerUnit, w.canvas != null);
         b.plane.set(this.sink.pose.last().pose());
         this.sink.endPlane();
         b.depthTested = w.canvas != null;
@@ -186,8 +186,8 @@ final class GraffitiDraw {
         b.current = live;
         b.stack = w.key;
         b.clipped = w.canvas != null;
-        b.clipX0 = w.clipX0;
-        b.clipX1 = w.clipX1;
+        b.clipX0 = w.clipX0 - w.shift / w.blocksPerUnit;
+        b.clipX1 = w.clipX1 - w.shift / w.blocksPerUnit;
         b.clipY0 = w.clipY0;
         b.clipY1 = w.clipY1;
         b.tint = tint;
@@ -235,6 +235,22 @@ final class GraffitiDraw {
         long fadingMs = -1L;
         int highlightIn = -1;
         int highlightOut;
+        Object rowKey;
+        float rowEnd;
+        float rightEdge;
+        float shift;
+
+        double sx() {
+            return this.x + this.right[0] * this.shift;
+        }
+
+        double sy() {
+            return this.y + this.right[1] * this.shift;
+        }
+
+        double sz() {
+            return this.z + this.right[2] * this.shift;
+        }
 
         Written(
             int index,

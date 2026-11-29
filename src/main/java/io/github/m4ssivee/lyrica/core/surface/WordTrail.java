@@ -77,6 +77,11 @@ public final class WordTrail {
         return preferFloor && floor[a] != floor[b] ? floor[a] : scores[a] > scores[b];
     }
 
+    /** Sideways shift that centres the words written so far on their row's final width; 0 when complete. */
+    public static float revealShift(float rowEnd, float revealedRight) {
+        return Math.max(0.0F, (rowEnd - revealedRight) / 2.0F);
+    }
+
     public static final class Run {
         final float halfW;
         final float halfH;
@@ -159,6 +164,25 @@ public final class WordTrail {
             this.row = this.pendingRow;
             this.cursor = this.pendingEnd;
             this.empty = false;
+        }
+
+        /**
+         * Where the current row ends once the next words (widthsU from index from) are in, without
+         * committing anything; the row's own end when no more word fits on it.
+         */
+        public float rowEnd(float[] widthsU, int from) {
+            boolean e = this.empty;
+            float cur = this.cursor;
+            for (int j = Math.max(0, from); j < widthsU.length; j++) {
+                float w = widthsU[j] * this.k;
+                float x = e ? this.left : cur + this.space;
+                if (!e && x + w > this.left + this.rowW + 1.0E-4F || x + w > this.halfW - 0.25F + 1.0E-4F) {
+                    break;
+                }
+                cur = x + w;
+                e = false;
+            }
+            return e ? this.left : cur;
         }
 
         public float blocksPerUnit() {

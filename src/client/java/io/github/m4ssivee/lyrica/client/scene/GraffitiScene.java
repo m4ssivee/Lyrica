@@ -48,6 +48,10 @@ final class GraffitiScene implements SceneRenderer {
     private static final int FLOAT_ROWS = 3;
     private static final long SPEED_SAMPLE_MS = 250L;
     private static final boolean DEV = Boolean.getBoolean("lyrica.dev");
+    private static final long RETRY_MS = 100L;
+    private static final long WAIT_MAX_MS = 2000L;
+    private static final float SHIFT_EASE_MS = 140.0F;
+    private long shiftAtMs = -1L;
     private final SurfaceScanner scanner;
     private final ScanOverlay overlay = new ScanOverlay();
     private final StageScene floating = new StageScene();
@@ -242,6 +246,8 @@ final class GraffitiScene implements SceneRenderer {
             this.sink.collector(ctx.commandQueue());
             this.sink.pose = pose;
 
+            this.easeShifts(nowMs);
+
             for (int i = this.lines.size() - 1; i >= 0; i--) {
                 GraffitiDraw.Written w = this.lines.get(i);
                 if (w.gone(nowMs)) {
@@ -308,6 +314,22 @@ final class GraffitiScene implements SceneRenderer {
         }
     }
 
+    /** A half-written row sits centred on where the whole row will be, sliding back as words come in. */
+    private void easeShifts(long nowMs) {
+        float t = this.shiftAtMs < 0L ? 1.0F : Math.min(1.0F, (nowMs - this.shiftAtMs) / SHIFT_EASE_MS);
+        this.shiftAtMs = nowMs;
+        Object key = null;
+        float target = 0.0F;
+        for (GraffitiDraw.Written w : this.lines) {
+            if (w.rowKey != key) {
+                key = w.rowKey;
+                target = key == null ? 0.0F : WordTrail.revealShift(w.rowEnd, w.rightEdge);
+            }
+
+            w.shift += (target - w.shift) * t;
+        }
+    }
+
     private boolean isLive(GraffitiDraw.Written w, String current) {
         return w.fadingMs < 0L && w.index == this.index && current.equals(w.text);
     }
@@ -360,22 +382,49 @@ final class GraffitiScene implements SceneRenderer {
                     return;
                 }
 
+                if (nowMs < t.retryAtMs) {
+                    return;
+                }
+
                 t.placed[i] = true;
-                this.place(t, i, v, look, cam, yaw, pitch, mc);
+                this.place(t, i, v, look, cam, yaw, pitch, mc, nowMs);
                 if (this.trail != t) {
                     return;
                 }
+
+                if (!t.placed[i]) {
+                    // nothing fits yet: try again shortly; if it never does, hide the whole line
+                    if (t.waitSinceMs < 0L) {
+                        t.waitSinceMs = nowMs;
+                    }
+
+                    t.retryAtMs = nowMs + RETRY_MS;
+                    if (nowMs - t.waitSinceMs >= WAIT_MAX_MS) {
+                        this.fadeTrail(nowMs, 400L);
+                    }
+
+                    return;
+                }
+
+                t.waitSinceMs = -1L;
             }
         }
     }
 
-    private void place(GraffitiScene.Trail t, int i, PlaybackView v, Look look, CameraRenderState cam, float yaw, float pitch, Minecraft mc) {
+    private void place(GraffitiScene.Trail t, int i, PlaybackView v, Look look, CameraRenderState cam, float yaw, float pitch, Minecraft mc, long nowMs) {
         double ex = cam.pos.x;
         double ey = cam.pos.y;
         double ez = cam.pos.z;
         float wU = t.base.widths[i];
         boolean usable = this.scanner.belongsTo(mc.level);
         boolean moving = WordTrail.prefersFloor(this.speed);
+        if (t.canvas == null && t.run != null && usable && this.newRow(t, i, look, ex, ey, ez, yaw, pitch)) {
+            // a floating line moves onto a wall as soon as one fits
+            double[] at = worldPoint(t, this.slot);
+            this.add(t, i, at, this.slot, v, look, cam);
+            return;
+        }
+
         boolean still = t.canvas == null
             || usable && (this.scanner.valid(t.canvas) || moving && this.scanner.listed(t.canvas) && WordTrail.underfoot(t.canvas, ex, ey, ez));
         if (t.run != null && still && t.run.peek(wU, this.slot)) {
@@ -412,6 +461,7 @@ final class GraffitiScene implements SceneRenderer {
                 if (!this.remix && look.nothingFits != NothingFits.FLOAT) {
                     t.run = null;
                     t.canvas = null;
+                    t.placed[i] = false;
                 } else {
                     this.floatRow(t, i, look, ex, ey, ez, yaw, pitch);
                     double[] at = worldPoint(t, this.slot);
@@ -483,12 +533,13 @@ final class GraffitiScene implements SceneRenderer {
         Canvas reading = axes.reading(c);
         LyricText.Layout b = t.base;
         float[] widths = i == 0 ? b.widths : Arrays.copyOfRange(b.widths, i, b.widths.length);
-        CanvasFit.Placed placed = CanvasFit.fit(reading, widths, b.space, t.cap, b.rowStep(), look.sizePercent);
-        if (placed == null) {
+        CanvasFit.Readable readable = CanvasFit.fitReadable(reading, widths, b.space, t.cap, b.rowStep(), look.sizePercent);
+        if (readable == null) {
             return false;
         }
 
-        float k = t.firstK > 0.0F ? Math.min(placed.blocksPerUnit(), t.firstK) : placed.blocksPerUnit();
+        CanvasFit.Placed placed = readable.placed();
+        float k = CanvasFit.nextSize(placed.blocksPerUnit(), t.firstK);
         float widest = 0.0F;
 
         for (int[] row : placed.layout().rows()) {
@@ -630,6 +681,19 @@ final class GraffitiScene implements SceneRenderer {
             t.halfW,
             t.halfH
         );
+        if (t.run != t.rowRun || t.run.row() != t.rowIndex) {
+            t.rowRun = t.run;
+            t.rowIndex = t.run.row();
+            t.rowKey = new Object();
+        }
+
+        w.rowKey = t.rowKey;
+        w.rightEdge = s[0] + t.base.widths[i] * k / 2.0F;
+        w.rowEnd = t.run.rowEnd(t.base.widths, i + 1);
+        if (!this.lines.isEmpty() && this.lines.get(0).rowKey == w.rowKey) {
+            w.shift = this.lines.get(0).shift;
+        }
+
         this.lines.add(0, w);
         this.newestFloats = c == null;
         if (DEV) {
@@ -698,6 +762,11 @@ final class GraffitiScene implements SceneRenderer {
         float halfH;
         int sung;
         float firstK = -1.0F;
+        long waitSinceMs = -1L;
+        long retryAtMs;
+        Object rowKey;
+        WordTrail.Run rowRun;
+        int rowIndex = -1;
 
         Trail(int index, String text, long startMs, long holdUntilMs, LyricText.Layout base, float cap) {
             this.index = index;

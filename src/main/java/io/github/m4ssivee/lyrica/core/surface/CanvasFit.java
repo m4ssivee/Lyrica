@@ -79,6 +79,37 @@ public final class CanvasFit {
         return true;
     }
 
+    /** Smallest capital height (blocks) a wall line may shrink to: 60% of the normal size. */
+    public static float readableCapital(int sizePercent) {
+        return 0.6F * CAPITAL_BLOCKS * Math.max(1, sizePercent) / 100.0F;
+    }
+
+    /**
+     * Fits as many of the words (from the first) as the canvas holds at a readable size; the rest
+     * go to the next canvas. Null when not even one word is readable here.
+     */
+    public static CanvasFit.Readable fitReadable(Canvas c, float[] wordWidths, float spaceWidth, float capHeight, float rowStep, int sizePercent) {
+        if (wordWidths == null) {
+            return null;
+        }
+        float min = readableCapital(sizePercent);
+        for (int n = wordWidths.length; n >= 1; n--) {
+            CanvasFit.Placed p = fit(c, n == wordWidths.length ? wordWidths : java.util.Arrays.copyOf(wordWidths, n), spaceWidth, capHeight, rowStep, sizePercent);
+            if (p != null && capHeight * p.blocksPerUnit() >= min - EPS) {
+                return new CanvasFit.Readable(p, n);
+            }
+        }
+        return null;
+    }
+
+    /** Size on a later canvas of the same line: its own fit, but at most 1.5x the first canvas's. */
+    public static float nextSize(float fitted, float first) {
+        return first > 0.0F ? Math.min(fitted, 1.5F * first) : fitted;
+    }
+
+    public record Readable(CanvasFit.Placed placed, int words) {
+    }
+
     public record Placed(LineLayout.Fitted layout, float blocksPerUnit) {
     }
 }
