@@ -54,6 +54,11 @@ class SkyPlaceTest {
         return reach;
     }
 
+    private static int centre() {
+        int cols = SkyPlace.columns(SkyPlace.halfWidth(LETTERS, WANTED, SIZE));
+        return cols + cols / 2;
+    }
+
     private static float place(List<Box> world) {
         return SkyPlace.choose(WANTED, true, probe(world));
     }
@@ -81,7 +86,7 @@ class SkyPlaceTest {
         assertTrue(d < 9.0, "line must be in front of the wall, was " + d);
         assertTrue(d >= 6.0, "line should not be pulled in further than needed, was " + d);
         // the centre ray really goes through the doorway (the old rule would follow it out)
-        assertEquals(Double.POSITIVE_INFINITY, probe(world)[4]);
+        assertEquals(Double.POSITIVE_INFINITY, probe(world)[centre()]);
     }
 
     @Test
@@ -92,7 +97,7 @@ class SkyPlaceTest {
         }
         float d = place(world);
         assertTrue(d < 7.0, "line must be in front of the trees, was " + d);
-        assertEquals(Double.POSITIVE_INFINITY, probe(world)[4]); // the centre ray passes a gap
+        assertEquals(Double.POSITIVE_INFINITY, probe(world)[centre()]); // the centre ray passes a gap
     }
 
     @Test
@@ -137,7 +142,7 @@ class SkyPlaceTest {
         float d = place(wallWithGap(12, 3.0, -4, 4));
         assertTrue(d < 12.0, "was " + d);
         double[][] at = SkyPlace.grid(d, WANTED, LIFT, LETTERS, SIZE);
-        assertTrue(at[2][0] - at[0][0] < 2 * SkyPlace.halfWidth(LETTERS, WANTED, SIZE));
+        assertTrue(at[at.length / 3 - 1][0] - at[0][0] < 2 * SkyPlace.halfWidth(LETTERS, WANTED, SIZE));
     }
 
     @Test
@@ -160,5 +165,156 @@ class SkyPlaceTest {
         assertEquals(28.0F, c36[1], 1e-4);
         float[] c4 = SkyPlace.candidates(4);
         assertEquals(1, c4.length);
+    }
+
+    @Test
+    void aThinPostBetweenTheOldColumnsIsSeen() {
+        // a 0.3-wide post 10 blocks out, 2.5 blocks right of centre: the old 3 columns (x = 0 and
+        // +-5.5 at 18, i.e. +-3.05 at 10) all missed it
+        List<Box> world = List.of(new Box(2.35, -10, 10, 2.65, 20, 10.3));
+        assertTrue(place(world) < 10.0, "the post must pull the line in front of it");
+    }
+
+    @Test
+    void columnsGrowWithWidth() {
+        assertEquals(3, SkyPlace.columns(0.5));
+        assertEquals(9, SkyPlace.columns(5.5));
+        assertEquals(15, SkyPlace.columns(11.0));
+    }
+
+    // ---- vertical placement (floor, ceiling, view) ----
+
+    private static final double EYE = 65.62; // standing on a floor at y = 64
+
+    private static SkyPlace.Column[] same(SkyPlace.Column c, int n) {
+        SkyPlace.Column[] out = new SkyPlace.Column[n];
+        java.util.Arrays.fill(out, c);
+        return out;
+    }
+
+    private static SkyPlace.Fit solve(float pitch, SkyPlace.Column col) {
+        float[] cands = SkyPlace.candidates(WANTED);
+        boolean[] clear = new boolean[cands.length];
+        java.util.Arrays.fill(clear, true);
+        SkyPlace.View view = new SkyPlace.View(EYE, pitch, 35.0);
+        return SkyPlace.solve(view, WANTED, 0.0, SIZE, cands, clear, Double.POSITIVE_INFINITY, same(col, cands.length), true, col);
+    }
+
+    private static void assertInside(SkyPlace.Fit f, SkyPlace.Column col, float shrink) {
+        double h = SkyPlace.bottomBelow(f.distance(), SIZE) * shrink;
+        if (!Double.isNaN(col.ceil())) {
+            assertTrue(f.y() + h <= col.ceil(), "top " + (f.y() + h) + " above the ceiling " + col.ceil());
+        }
+        if (!Double.isNaN(col.floor())) {
+            assertTrue(f.y() - h >= col.floor() + 0.5 - 1e-9, "bottom " + (f.y() - h) + " too near the floor");
+        }
+    }
+
+    @Test
+    void openFieldLevelViewIsUnchanged() {
+        SkyPlace.Fit f = solve(0.0F, new SkyPlace.Column(64.0, Double.NaN));
+        assertEquals(WANTED, f.distance(), 1e-4);
+        assertEquals(Math.max(EYE, 64.0 + 1.0 + SkyPlace.bottomBelow(WANTED, SIZE)), f.y(), 1e-6);
+        assertEquals(1.0F, f.shrink(), 1e-6);
+    }
+
+    @Test
+    void underAThreeBlockCeilingTheLineStaysBelowIt() {
+        SkyPlace.Column room = new SkyPlace.Column(64.0, 67.0);
+        for (float pitch : new float[] {-40.0F, -25.0F, -10.0F, 0.0F, 10.0F, 25.0F}) {
+            SkyPlace.Fit f = solve(pitch, room);
+            assertInside(f, room, f.shrink());
+            assertEquals(1.0F, f.shrink(), 1e-6, "a 3-block room holds an 18-block line at full size");
+        }
+    }
+
+    @Test
+    void lookingUpInACaveNeverPutsTheLineAboveTheRoof() {
+        SkyPlace.Column cave = new SkyPlace.Column(64.0, 68.0);
+        SkyPlace.Fit f = solve(-25.0F, cave); // the unclamped spot would be 7.6 blocks above the eye
+        assertTrue(f.y() < 68.0);
+        assertInside(f, cave, f.shrink());
+    }
+
+    @Test
+    void aLowTunnelShrinksAndSitsAtEyeHeightThreeBlocksOut() {
+        // floor 64, ceiling 65.8; a big line (500%) does not fit at any candidate, nor at 3 blocks at full size
+        SkyPlace.Column tunnel = new SkyPlace.Column(64.0, 65.8);
+        float[] cands = SkyPlace.candidates(36);
+        boolean[] clear = new boolean[cands.length];
+        java.util.Arrays.fill(clear, true);
+        SkyPlace.Fit f = SkyPlace.solve(new SkyPlace.View(EYE, 0.0F, 35.0), 36, 0.0, 500, cands, clear,
+            Double.POSITIVE_INFINITY, same(tunnel, cands.length), true, tunnel);
+        assertEquals(SkyPlace.SHRUNK_DISTANCE, f.distance(), 1e-4);
+        assertTrue(f.shrink() < 1.0F && f.shrink() >= SkyPlace.MIN_SHRINK, "shrink " + f.shrink());
+        assertTrue(f.y() <= EYE);
+        double h = SkyPlace.bottomBelow(f.distance(), 500) * f.shrink();
+        assertTrue(f.y() + h <= 65.8 && f.y() - h >= 64.5 - 1e-9, f.toString());
+    }
+
+    @Test
+    void shrinkNeverGoesBelowSixtyPercent() {
+        SkyPlace.Column crawl = new SkyPlace.Column(64.0, 64.9);
+        float[] cands = SkyPlace.candidates(WANTED);
+        boolean[] clear = new boolean[cands.length];
+        java.util.Arrays.fill(clear, true);
+        SkyPlace.Fit f = SkyPlace.solve(new SkyPlace.View(EYE, 0.0F, 35.0), WANTED, 0.0, 400, cands, clear,
+            Double.POSITIVE_INFINITY, same(crawl, cands.length), true, crawl);
+        assertEquals(SkyPlace.SHRUNK_DISTANCE, f.distance(), 1e-4);
+        assertEquals(SkyPlace.MIN_SHRINK, f.shrink(), 1e-6);
+    }
+
+    @Test
+    void shrunkLineUsesTheNearestClearDistanceFromThree() {
+        SkyPlace.Column crawl = new SkyPlace.Column(64.0, 64.9);
+        float[] cands = SkyPlace.candidates(WANTED);
+        boolean[] clear = new boolean[cands.length];
+        java.util.Arrays.fill(clear, true);
+        SkyPlace.Fit f = SkyPlace.solve(new SkyPlace.View(EYE, 0.0F, 35.0), WANTED, 0.0, SIZE, cands, clear,
+            Double.POSITIVE_INFINITY, same(crawl, cands.length), false, crawl);
+        // 3 blocks is blocked: the nearest clear candidate beyond it
+        assertEquals(cands[cands.length - 1], f.distance(), 1e-4);
+    }
+
+    private static boolean inView(SkyPlace.Fit f, float pitch, double halfFov, float shrink) {
+        double cp = Math.toRadians(Math.max(-StageSpot.MAX_PITCH, Math.min(StageSpot.MAX_PITCH, pitch)));
+        double flat = Math.cos(cp) * f.distance();
+        double h = SkyPlace.bottomBelow(f.distance(), SIZE) * shrink;
+        double top = Math.toDegrees(Math.atan2(f.y() + h - EYE, flat));
+        double bottom = Math.toDegrees(Math.atan2(f.y() - h - EYE, flat));
+        return top <= -pitch + halfFov + 1e-6 && bottom >= -pitch - halfFov - 1e-6;
+    }
+
+    @Test
+    void lookingDownOnFlatGroundKeepsTheLineOnScreen() {
+        SkyPlace.Column flat = new SkyPlace.Column(64.0, Double.NaN);
+        for (float pitch : new float[] {30.0F, 40.0F, 45.0F}) {
+            SkyPlace.Fit f = solve(pitch, flat);
+            assertTrue(inView(f, pitch, 35.0, f.shrink()), "pitch " + pitch + ": " + f);
+            assertTrue(f.y() - SkyPlace.bottomBelow(f.distance(), SIZE) >= 64.5 - 1e-9, "pitch " + pitch + ": under ground " + f);
+        }
+    }
+
+    @Test
+    void liftThatStaysInViewIsKeptAsBefore() {
+        // looking 20 degrees down over flat ground: the lifted line (bottom 1 block above ground) is in view
+        SkyPlace.Fit f = solve(20.0F, new SkyPlace.Column(64.0, Double.NaN));
+        assertEquals(WANTED, f.distance(), 1e-4);
+        assertEquals(64.0 + 1.0 + SkyPlace.bottomBelow(WANTED, SIZE), f.y(), 1e-6);
+    }
+
+    @Test
+    void liftOutOfViewUsesTheLowestHeightHalfABlockAboveGround() {
+        // ground far below the view's top edge only near the player: the lowest allowed height is used
+        SkyPlace.Fit f = solve(45.0F, new SkyPlace.Column(64.0, Double.NaN));
+        double h = SkyPlace.bottomBelow(f.distance(), SIZE);
+        assertTrue(f.y() < 64.0 + 1.0 + h, "must not use the full 1-block lift when it leaves the view");
+    }
+
+    @Test
+    void settleKeepsTheCachedColumnRules() {
+        SkyPlace.Column room = new SkyPlace.Column(64.0, 67.0);
+        double y = SkyPlace.settle(new SkyPlace.View(EYE, -25.0F, 35.0), 18.0F, WANTED, 0.0, SIZE, 1.0F, room, false);
+        assertTrue(y + SkyPlace.bottomBelow(18, SIZE) <= 67.0);
     }
 }
