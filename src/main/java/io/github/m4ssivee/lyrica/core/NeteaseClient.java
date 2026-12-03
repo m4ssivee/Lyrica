@@ -25,6 +25,10 @@ final class NeteaseClient {
     }
 
     Lyrics find(String title, String artist, long durationSec) {
+        return this.find(title, artist, durationSec, 8.0);
+    }
+
+    Lyrics find(String title, String artist, long durationSec, double toleranceSec) {
         try {
             List<String> titles = SongMatch.titleVariants(title);
             List<String> artists = SongMatch.artistVariants(artist);
@@ -34,7 +38,7 @@ final class NeteaseClient {
 
             String first = artists.isEmpty() ? "" : (artists.size() > 1 ? artists.get(1) : artists.get(0));
             String query = (titles.get(titles.size() > 1 ? 1 : 0) + " " + first).strip();
-            long bestId = this.bestSongId(query, titles, artists, durationSec);
+            long bestId = this.bestSongId(query, titles, artists, durationSec, toleranceSec);
             if (bestId < 0L) {
                 return Lyrics.EMPTY;
             }
@@ -69,7 +73,7 @@ final class NeteaseClient {
         }
     }
 
-    private long bestSongId(String query, List<String> titles, List<String> artists, long durationSec) throws Exception {
+    private long bestSongId(String query, List<String> titles, List<String> artists, long durationSec, double toleranceSec) throws Exception {
         LrcLibClient.HttpResult r = this.http.get("https://music.163.com/api/search/get?type=1&limit=8&s=" + URLEncoder.encode(query, StandardCharsets.UTF_8));
         if (r.status() != 200) {
             return -1L;
@@ -93,7 +97,7 @@ final class NeteaseClient {
                 double a = SongMatch.bestArtist(artists, credit.toString());
                 double dur = s.has("duration") ? s.get("duration").getAsDouble() / 1000.0 : 0.0;
                 double diff = durationSec > 0L && dur > 0.0 ? Math.abs(dur - durationSec) : 0.0;
-                if (SongMatch.acceptable(t, a) && (durationSec <= 0L || !(dur > 0.0) || !(diff > 8.0))) {
+                if (SongMatch.acceptable(t, a) && (durationSec <= 0L || !(dur > 0.0) || !(diff > toleranceSec))) {
                     double score = SongMatch.score(t, a, diff, durationSec > 0L && dur > 0.0);
                     if (score > bestScore) {
                         bestScore = score;
@@ -109,6 +113,10 @@ final class NeteaseClient {
     }
 
     Lyrics wordTimed(String title, String artist, long durationSec) {
+        return this.wordTimed(title, artist, durationSec, 8.0);
+    }
+
+    Lyrics wordTimed(String title, String artist, long durationSec, double toleranceSec) {
         try {
             List<String> titles = SongMatch.titleVariants(title);
             List<String> artists = SongMatch.artistVariants(artist);
@@ -118,7 +126,7 @@ final class NeteaseClient {
 
             String first = artists.isEmpty() ? "" : (artists.size() > 1 ? artists.get(1) : artists.get(0));
             String query = (titles.get(titles.size() > 1 ? 1 : 0) + " " + first).strip();
-            long id = this.bestSongId(query, titles, artists, durationSec);
+            long id = this.bestSongId(query, titles, artists, durationSec, toleranceSec);
             if (id < 0L) {
                 return Lyrics.EMPTY;
             }

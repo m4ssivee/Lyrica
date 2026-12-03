@@ -1,6 +1,5 @@
 package io.github.m4ssivee.lyrica.core;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,7 +15,6 @@ import java.util.regex.Pattern;
 
 public final class LrcLibClient {
     public static final String BASE_URL = "https://lrclib.net/api/";
-    private static final double DURATION_TOLERANCE_SEC = 6.0;
     private static final Pattern TITLE_SUFFIX = Pattern.compile(
         "(?i)\\s*[-–—]\\s*(\\d{4}\\s+)?(remaster(ed)?|remix|live|mono|stereo|single version|radio edit|album version|deluxe|bonus track|explicit|clean|version).*$"
     );
@@ -25,6 +23,7 @@ public final class LrcLibClient {
     );
     private final LrcLibClient.HttpGetter http;
     private boolean transientFailure;
+    private boolean searchFailed;
 
     public LrcLibClient(LrcLibClient.HttpGetter http) {
         this(http, 700L);
@@ -34,100 +33,176 @@ public final class LrcLibClient {
         this.http = new LrcLibClient.RetryingGetter(http, retryDelayMs);
     }
 
-    public synchronized LrcLibClient.Result lookup(String title, String artist, String album, long durationMs) {
-        if (title != null && !title.isBlank()) {
-            try {
-                this.transientFailure = false;
-                long durationSec = Math.round(durationMs / 1000.0);
-                String cleaned = cleanTitle(title);
-                String mainArtist = firstArtist(artist);
-                LrcLibClient.Result exact = this.get(title, artist, album, durationSec);
-                if (exact != null) {
-                    return this.withWordTiming(exact, title, artist, durationSec);
-                }
+    public LrcLibClient.Result lookup(String title, String artist, String album, long durationMs) {
+        return this.lookup(title, artist, album, durationMs, "");
+    }
 
-                if (!cleaned.equals(title)) {
-                    LrcLibClient.Result viaCleaned = this.get(cleaned, artist, album, durationSec);
-                    if (viaCleaned != null) {
-                        return this.withWordTiming(viaCleaned, title, artist, durationSec);
-                    }
-                }
-
-                if (!mainArtist.equals(artist == null ? "" : artist.strip())) {
-                    LrcLibClient.Result viaMainArtist = this.get(cleaned, mainArtist, album, durationSec);
-                    if (viaMainArtist != null) {
-                        return this.withWordTiming(viaMainArtist, title, artist, durationSec);
-                    }
-                }
-
-                List<String> titles = SongMatch.titleVariants(title);
-                List<String> artists = SongMatch.artistVariants(artist);
-                String searchTitle = cleaned.isBlank() ? title : cleaned;
-                List<String> queries = new ArrayList<>();
-                if (!mainArtist.isEmpty()) {
-                    queries.add("track_name=" + enc(searchTitle) + "&artist_name=" + enc(mainArtist));
-                    queries.add("q=" + enc((searchTitle + " " + mainArtist).strip()));
-                }
-
-                queries.add("track_name=" + enc(searchTitle));
-
-                for (String t : titles) {
-                    if (!t.equals(searchTitle) && !t.equals(title.strip())) {
-                        queries.add("q=" + enc((t + " " + mainArtist).strip()));
-                    }
-                }
-
-                JsonObject best = null;
-                double bestScore = -1.0;
-                Set<Long> seen = new HashSet<>();
-                boolean failed = false;
-
-                for (String query : queries) {
-                    LrcLibClient.HttpResult r = this.http.get("https://lrclib.net/api/search?" + query);
-                    if (r.status() != 200) {
-                        failed |= r.status() != 404;
-                    } else {
-                        for (JsonElement e : JsonParser.parseString(r.body()).getAsJsonArray()) {
-                            JsonObject o = e.getAsJsonObject();
-                            if ((hasSynced(o) || isInstrumental(o)) && (!o.has("id") || seen.add(o.get("id").getAsLong()))) {
-                                double t = SongMatch.bestTitle(titles, str(o, "trackName"));
-                                double a = SongMatch.bestArtist(artists, str(o, "artistName"));
-                                double dur = number(o, "duration");
-                                double diff = durationSec > 0L && dur > 0.0 ? Math.abs(dur - durationSec) : 0.0;
-                                if (SongMatch.acceptable(t, a)) {
-                                    double score = SongMatch.score(t, a, diff, durationSec > 0L && dur > 0.0);
-                                    if (score > bestScore) {
-                                        bestScore = score;
-                                        best = o;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (bestScore >= 3.0) {
-                            break;
-                        }
-                    }
-                }
-
-                if (best != null && bestScore > 0.0) {
-                    return this.withWordTiming(fromRecord(best), title, artist, durationSec);
-                } else {
-                    Lyrics other = new NeteaseClient(this.http).find(title, artist, durationSec);
-                    if (!other.isEmpty()) {
-                        return this.withWordTiming(LrcLibClient.Result.found(other), title, artist, durationSec);
-                    } else {
-                        return !failed && !this.transientFailure
-                            ? LrcLibClient.Result.notFound()
-                            : LrcLibClient.Result.error("LRCLIB is not answering right now");
-                    }
-                }
-            } catch (Exception e) {
-                return LrcLibClient.Result.error(e.getClass().getSimpleName() + ": " + e.getMessage());
-            }
-        } else {
+    /**
+     * Finds synced lyrics. Players such as Spotify report clean tags, so their raw tags are tried first.
+     * Browsers (YouTube, YouTube Music) report the video title and the channel name, so for them, and as a
+     * fallback for everyone, the cleaned title/artist go through: exact get, search by track+artist,
+     * free-text search, NetEase, then a title-only search. A record is used only when its title is close
+     * and, if a duration is known, it lies within the tolerance (wider for browsers).
+     */
+    public synchronized LrcLibClient.Result lookup(String title, String artist, String album, long durationMs, String app) {
+        if (title == null || title.isBlank()) {
             return LrcLibClient.Result.notFound();
         }
+
+        try {
+            this.transientFailure = false;
+            this.searchFailed = false;
+            boolean browser = TitleCleaner.isBrowser(app);
+            TitleCleaner.Cleaned c = TitleCleaner.clean(title, artist, browser);
+            long durationSec = Math.round(durationMs / 1000.0);
+            SongMatch.Target target = new SongMatch.Target(c, browser, durationSec);
+            long trusted = browser ? 0L : target.durationSec;
+            Set<String> tried = new HashSet<>();
+            LrcLibClient.Result hit;
+            if (!browser) {
+                hit = this.exact(title, artist, album, trusted, target, tried);
+                if (hit != null) {
+                    return this.withWordTiming(hit, c, target);
+                }
+
+                String cleaned = cleanTitle(title);
+                hit = this.exact(cleaned, artist, album, trusted, target, tried);
+                if (hit == null) {
+                    hit = this.exact(cleaned, firstArtist(artist), album, trusted, target, tried);
+                }
+
+                if (hit != null) {
+                    return this.withWordTiming(hit, c, target);
+                }
+            }
+
+            if (!c.artist().isEmpty()) {
+                hit = this.exact(c.title(), c.artistFull(), "", trusted, target, tried);
+                if (hit == null) {
+                    hit = this.exact(c.title(), c.artist(), "", trusted, target, tried);
+                }
+
+                if (hit != null) {
+                    return this.withWordTiming(hit, c, target);
+                }
+
+                hit = this.search("track_name=" + enc(c.title()) + "&artist_name=" + enc(c.artist()), target, false, tried);
+                if (hit == null) {
+                    hit = this.search("q=" + enc(c.query()), target, false, tried);
+                }
+
+                if (hit != null) {
+                    return this.withWordTiming(hit, c, target);
+                }
+            }
+
+            if (c.hasAlt() && !c.altArtist().isEmpty()) {
+                TitleCleaner.Cleaned alt = TitleCleaner.clean(c.altTitle(), c.altArtist(), false);
+                SongMatch.Target altTarget = new SongMatch.Target(alt, browser, durationSec);
+                hit = this.search("track_name=" + enc(alt.title()) + "&artist_name=" + enc(alt.artist()), altTarget, false, tried);
+                if (hit != null) {
+                    return this.withWordTiming(hit, alt, altTarget);
+                }
+            }
+
+            Lyrics other = new NeteaseClient(this.http).find(c.title(), c.artist(), target.durationSec, target.toleranceSec);
+            if (!other.isEmpty()) {
+                return this.withWordTiming(LrcLibClient.Result.found(other), c, target);
+            }
+
+            hit = this.search("track_name=" + enc(c.title()), target, true, tried);
+            if (hit == null && !c.core().equals(c.title())) {
+                hit = this.search("track_name=" + enc(c.core()), target, true, tried);
+            }
+
+            if (hit != null) {
+                return this.withWordTiming(hit, c, target);
+            }
+
+            return !this.searchFailed && !this.transientFailure
+                ? LrcLibClient.Result.notFound()
+                : LrcLibClient.Result.error("LRCLIB is not answering right now");
+        } catch (Exception e) {
+            return LrcLibClient.Result.error(e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+    }
+
+    /** LRCLIB's exact match, checked against the target; null when absent or unusable. */
+    private LrcLibClient.Result exact(String title, String artist, String album, long durationSec, SongMatch.Target target, Set<String> tried)
+        throws Exception {
+        if (title == null || title.isBlank() || artist == null || artist.isBlank()) {
+            return null;
+        }
+
+        StringBuilder url = new StringBuilder(BASE_URL).append("get?track_name=").append(enc(title.strip()));
+        url.append("&artist_name=").append(enc(artist.strip()));
+        if (album != null && !album.isBlank()) {
+            url.append("&album_name=").append(enc(album.strip()));
+        }
+
+        if (durationSec > 0L) {
+            url.append("&duration=").append(durationSec);
+        }
+
+        if (!tried.add(url.toString())) {
+            return null;
+        }
+
+        LrcLibClient.HttpResult r = this.http.get(url.toString());
+        if (r.status() == 404) {
+            return null;
+        }
+
+        if (r.status() != 200) {
+            this.transientFailure = true;
+            return null;
+        }
+
+        JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
+        if (!hasSynced(o) && !isInstrumental(o)) {
+            return null;
+        }
+
+        if (target.judge(str(o, "trackName"), str(o, "artistName"), number(o, "duration"), false) == Double.NEGATIVE_INFINITY) {
+            return null;
+        }
+
+        LrcLibClient.Result res = fromRecord(o);
+        return res.status() == LrcLibClient.Result.Status.NOT_FOUND ? null : res;
+    }
+
+    /** Best acceptable synced record of one LRCLIB search; null when none. */
+    private LrcLibClient.Result search(String query, SongMatch.Target target, boolean titleOnly, Set<String> tried) throws Exception {
+        String url = BASE_URL + "search?" + query;
+        if (!tried.add(url)) {
+            return null;
+        }
+
+        LrcLibClient.HttpResult r = this.http.get(url);
+        if (r.status() != 200) {
+            this.searchFailed |= r.status() != 404;
+            return null;
+        }
+
+        JsonObject best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (JsonElement e : JsonParser.parseString(r.body()).getAsJsonArray()) {
+            JsonObject o = e.getAsJsonObject();
+            if (hasSynced(o) || isInstrumental(o)) {
+                double score = target.judge(str(o, "trackName"), str(o, "artistName"), number(o, "duration"), titleOnly);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = o;
+                }
+            }
+        }
+
+        if (best == null) {
+            return null;
+        }
+
+        LrcLibClient.Result res = fromRecord(best);
+        return res.status() == LrcLibClient.Result.Status.NOT_FOUND ? null : res;
     }
 
     public synchronized List<LrcLibClient.Candidate> candidates(String title, String artist) {
@@ -188,12 +263,12 @@ public final class LrcLibClient {
         }
     }
 
-    private LrcLibClient.Result withWordTiming(LrcLibClient.Result found, String title, String artist, long durationSec) {
+    private LrcLibClient.Result withWordTiming(LrcLibClient.Result found, TitleCleaner.Cleaned c, SongMatch.Target target) {
         if (found.status() != LrcLibClient.Result.Status.FOUND) {
             return found;
         }
 
-        Lyrics timed = new NeteaseClient(this.http).wordTimed(title, artist, durationSec);
+        Lyrics timed = new NeteaseClient(this.http).wordTimed(c.title(), c.artist(), target.durationSec, target.toleranceSec);
         if (timed.isEmpty()) {
             return found;
         }
@@ -209,61 +284,6 @@ public final class LrcLibClient {
 
         String first = artist.split("(?i)\\s*(,|&|;|/|\\sfeat\\.?\\s|\\sft\\.?\\s|\\sx\\s)\\s*")[0];
         return first.strip();
-    }
-
-    private LrcLibClient.Result get(String title, String artist, String album, long durationSec) throws Exception {
-        StringBuilder url = new StringBuilder("https://lrclib.net/api/").append("get?track_name=").append(enc(title));
-        if (artist != null && !artist.isBlank()) {
-            url.append("&artist_name=").append(enc(artist));
-        }
-
-        if (album != null && !album.isBlank()) {
-            url.append("&album_name=").append(enc(album));
-        }
-
-        if (durationSec > 0L) {
-            url.append("&duration=").append(durationSec);
-        }
-
-        LrcLibClient.HttpResult r = this.http.get(url.toString());
-        if (r.status() == 404) {
-            return null;
-        } else if (r.status() != 200) {
-            this.transientFailure = true;
-            return null;
-        } else {
-            return fromRecord(JsonParser.parseString(r.body()).getAsJsonObject());
-        }
-    }
-
-    private LrcLibClient.Result search(String query, long durationSec) throws Exception {
-        StringBuilder url = new StringBuilder("https://lrclib.net/api/").append("search?").append(query);
-        LrcLibClient.HttpResult r = this.http.get(url.toString());
-        if (r.status() == 404) {
-            return LrcLibClient.Result.notFound();
-        }
-
-        if (r.status() != 200) {
-            return LrcLibClient.Result.error("LRCLIB search returned HTTP " + r.status());
-        }
-
-        JsonArray array = JsonParser.parseString(r.body()).getAsJsonArray();
-        JsonObject best = null;
-        double bestDiff = Double.MAX_VALUE;
-
-        for (JsonElement e : array) {
-            JsonObject o = e.getAsJsonObject();
-            if (hasSynced(o) || isInstrumental(o)) {
-                double duration = number(o, "duration");
-                double diff = durationSec > 0L && duration > 0.0 ? Math.abs(duration - durationSec) : 0.0;
-                if ((durationSec <= 0L || !(duration > 0.0) || !(diff > 6.0)) && diff < bestDiff) {
-                    bestDiff = diff;
-                    best = o;
-                }
-            }
-        }
-
-        return best == null ? LrcLibClient.Result.notFound() : fromRecord(best);
     }
 
     private static LrcLibClient.Result fromRecord(JsonObject o) {

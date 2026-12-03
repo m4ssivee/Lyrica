@@ -158,4 +158,90 @@ final class SongMatch {
     static boolean acceptable(double title, double artist) {
         return title >= 0.8 && artist >= 0.5;
     }
+
+    /** Words that mark a different recording of the same song. Turkish spellings fold onto the English ones. */
+    private static final String[][] VERSION_WORDS = {
+        {"live", "live"}, {"canli", "live"}, {"acoustic", "acoustic"}, {"akustik", "acoustic"}, {"remix", "remix"}, {"rmx", "remix"},
+        {"slowed", "slowed"}, {"sped", "sped"}, {"nightcore", "nightcore"}, {"instrumental", "instrumental"}, {"karaoke", "karaoke"},
+        {"cover", "cover"}, {"unplugged", "unplugged"}, {"demo", "demo"}
+    };
+
+    private static Set<String> versionWords(String s) {
+        Set<String> out = new HashSet<>();
+        for (String t : norm(s).split(" ")) {
+            for (String[] v : VERSION_WORDS) {
+                if (v[0].equals(t)) {
+                    out.add(v[1]);
+                }
+            }
+        }
+
+        return out;
+    }
+
+    /**
+     * What we are looking for, and the rules a database record must pass to be accepted:
+     * the title must be close, and when a duration is known the record must lie within the tolerance.
+     */
+    static final class Target {
+        static final double TOLERANCE_SEC = 4.0;
+        static final double BROWSER_TOLERANCE_SEC = 8.0;
+        /** A browser that reports less than this is most likely showing an ad, not the song. */
+        static final long BROWSER_MIN_DURATION_SEC = 60L;
+        final List<String> titles;
+        final List<String> artists;
+        final long durationSec;
+        final double toleranceSec;
+        final boolean artistUncertain;
+        private final Set<String> wanted;
+
+        Target(TitleCleaner.Cleaned c, boolean browser, long durationSec) {
+            Set<String> t = new LinkedHashSet<>();
+            t.add(c.title());
+            t.add(c.core());
+            t.addAll(titleVariants(c.title()));
+            this.titles = new ArrayList<>(t);
+            Set<String> a = new LinkedHashSet<>();
+            if (!c.artist().isEmpty()) {
+                a.add(c.artist());
+                a.addAll(artistVariants(c.artistFull()));
+            }
+
+            this.artists = new ArrayList<>(a);
+            this.durationSec = browser && durationSec < BROWSER_MIN_DURATION_SEC ? 0L : Math.max(0L, durationSec);
+            this.toleranceSec = browser ? BROWSER_TOLERANCE_SEC : TOLERANCE_SEC;
+            this.artistUncertain = browser || c.artist().isEmpty();
+            this.wanted = versionWords(String.join(" ", c.hints()));
+        }
+
+        boolean durationKnown() {
+            return this.durationSec > 0L;
+        }
+
+        /** Score of a record, or {@code Double.NEGATIVE_INFINITY} when it must not be used. */
+        double judge(String theirTitle, String theirArtist, double theirDurationSec, boolean titleOnly) {
+            double t = bestTitle(this.titles, theirTitle);
+            if (t < (titleOnly ? 0.9 : 0.8)) {
+                return Double.NEGATIVE_INFINITY;
+            }
+
+            boolean durationKnown = this.durationKnown() && theirDurationSec > 0.0;
+            double diff = durationKnown ? Math.abs(theirDurationSec - this.durationSec) : 0.0;
+            if (durationKnown && diff > this.toleranceSec) {
+                return Double.NEGATIVE_INFINITY;
+            }
+
+            double a = bestArtist(this.artists, theirArtist);
+            if (a < 0.5 && !(titleOnly && this.artistUncertain && durationKnown)) {
+                return Double.NEGATIVE_INFINITY;
+            }
+
+            double s = score(t, Math.max(a, 0.5), diff, durationKnown);
+            for (String v : versionWords(theirTitle)) {
+                s += this.wanted.contains(v) ? 0.2 : -0.6;
+            }
+
+            return s;
+        }
+    }
 }

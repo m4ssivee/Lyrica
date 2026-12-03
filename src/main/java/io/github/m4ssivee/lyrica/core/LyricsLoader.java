@@ -11,6 +11,7 @@ public interface LyricsLoader {
     CompletableFuture<LrcLibClient.Result> load(NowPlaying np);
 
     final class Cached implements LyricsLoader {
+        /** A miss is remembered for 10 minutes only, so a fixed database or cleaner gets a new chance. */
         static final long MISS_MEMORY_MS = 600000L;
         private final LrcLibClient client;
         private final LyricsCache cache;
@@ -39,11 +40,11 @@ public interface LyricsLoader {
             }
 
             Long missAt = this.misses.get(key);
-            if (missAt != null && this.clock.getAsLong() - missAt < 600000L) {
+            if (missAt != null && this.clock.getAsLong() - missAt < MISS_MEMORY_MS) {
                 return new LrcLibClient.Result(LrcLibClient.Result.Status.NOT_FOUND, Lyrics.EMPTY, "");
             }
 
-            LrcLibClient.Result r = this.client.lookup(track.title(), track.artist(), track.album(), track.durMs());
+            LrcLibClient.Result r = this.client.lookup(track.title(), track.artist(), track.album(), track.durMs(), track.app());
             switch (r.status()) {
                 case FOUND:
                 case INSTRUMENTAL:
