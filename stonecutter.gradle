@@ -14,9 +14,9 @@ plugins {
 
 stonecutter.active '1.21.11'
 
-// Nodes whose code is ported and verified. The other nodes (1.21 .. 1.21.10) are declared but not ported yet:
-// they are left out of chiseledBuild until they compile.
-def ported = ['1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3']
+// Nodes whose code is ported and verified (list in gradle.properties: ported_versions). The other nodes are declared
+// but not ported yet: they are left out of chiseledBuild, and build.gradle compiles and tests only the core there.
+def ported = (project.ported_versions as String).split(',')*.trim()
 
 // Build-all: one jar per ported node -> build/libs/all/lyrica-<ver>+<mc>.jar. `./gradlew chiseledBuild`
 tasks.register('chiseledBuild') {

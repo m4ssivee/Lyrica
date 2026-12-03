@@ -95,3 +95,11 @@ tasks.matching { it.name in ['processResources', 'processClientResources'] }.con
 test {
 	useJUnitPlatform()
 }
+
+// Nodes that are declared but not ported yet: the client code does not compile there, so only the
+// Minecraft-independent core is compiled and unit-tested (`./gradlew test` works on every node); no jar is made.
+boolean ported = (project.ported_versions as String).split(',')*.trim().contains(mc)
+if (!ported) {
+	tasks.matching { it.name in ['compileClientJava', 'processClientResources', 'jar', 'remapJar', 'sourcesJar',
+			'remapSourcesJar', 'runClient'] }.configureEach { enabled = false }
+}
