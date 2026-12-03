@@ -30,7 +30,7 @@ Lyrica reads what your player is playing (Windows media session, or Spotify and 
 
 ## Versions
 
-Minecraft 1.21 to 1.21.11 (Java 21) and 26.1 to 26.3 (Java 25). Each version has its own jar, named `lyrica-2.0.x+<mc>.jar`, so download the one that matches your game.
+Minecraft 1.21 to 1.21.11 (Java 21) and 26.1 to 26.3 (Java 25). Each version has its own jar, named `lyrica-2.0.3+<mc>.jar` (`lyrica-2.0.3+1.21.4.jar` for 1.21.4), so download the one that matches your game. Jars exist for: 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3.
 
 ## FAQ
 
