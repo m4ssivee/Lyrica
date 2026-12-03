@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.core.Utf16;
 import io.github.m4ssivee.lyrica.core.ui.Anim;
 import io.github.m4ssivee.lyrica.core.ui.Rect;
@@ -115,43 +117,43 @@ public class TextField extends Widget {
         }
 
         String text = this.get.get();
-        boolean shortcut = (modifiers & 10) != 0;
+        boolean shortcut = (modifiers & Input.SHORTCUT) != 0;
         switch (key) {
-            case 86:
+            case InputConstants.KEY_V:
                 if (!shortcut) {
                     return false;
                 }
 
                 this.insert(Minecraft.getInstance().keyboardHandler.getClipboard().replaceAll("[\\r\\n\\t]", " "));
                 break;
-            case 256:
-            case 257:
-            case 335:
+            case InputConstants.KEY_ESCAPE:
+            case InputConstants.KEY_RETURN:
+            case InputConstants.KEY_NUMPADENTER:
                 this.setFocused(false);
                 break;
-            case 259:
+            case InputConstants.KEY_BACKSPACE:
                 if (this.caret > 0) {
                     int from = text.offsetByCodePoints(this.caret, -1);
                     this.set.accept(text.substring(0, from) + text.substring(this.caret));
                     this.moveCaret(from);
                 }
                 break;
-            case 261:
+            case InputConstants.KEY_DELETE:
                 if (this.caret < text.length()) {
                     this.set.accept(text.substring(0, this.caret) + text.substring(text.offsetByCodePoints(this.caret, 1)));
                     this.moveCaret(this.caret);
                 }
                 break;
-            case 262:
+            case InputConstants.KEY_RIGHT:
                 this.moveCaret(this.caret < text.length() ? text.offsetByCodePoints(this.caret, 1) : this.caret);
                 break;
-            case 263:
+            case InputConstants.KEY_LEFT:
                 this.moveCaret(this.caret > 0 ? text.offsetByCodePoints(this.caret, -1) : 0);
                 break;
-            case 268:
+            case InputConstants.KEY_HOME:
                 this.moveCaret(0);
                 break;
-            case 269:
+            case InputConstants.KEY_END:
                 this.moveCaret(text.length());
                 break;
             default:

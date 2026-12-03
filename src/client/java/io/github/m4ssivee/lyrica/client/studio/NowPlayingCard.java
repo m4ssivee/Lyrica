@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -202,7 +203,7 @@ final class NowPlayingCard extends Panel {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 Session.get().nudgeOffset(this.deltaMs);
                 return true;
             } else {

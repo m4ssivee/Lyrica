@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.clip;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.Guard;
 import io.github.m4ssivee.lyrica.client.LyricaMixinPlugin;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
@@ -50,7 +51,11 @@ public final class ClipHud {
         hide(16, VanillaHudElements.CROSSHAIR);
         // render-time only: the game keeps its state, the element is just not drawn while recording
         hide(64, VanillaHudElements.SCOREBOARD);
+        //? if >=26.1 {
+        /*hide(128, VanillaHudElements.MOB_EFFECTS);
+        *///?} else {
         hide(128, VanillaHudElements.STATUS_EFFECTS);
+        //?}
         hide(256, VanillaHudElements.BOSS_BAR);
         hide(512, VanillaHudElements.SUBTITLES);
         hide(1024, VanillaHudElements.TITLE_AND_SUBTITLE, VanillaHudElements.OVERLAY_MESSAGE);
@@ -62,7 +67,11 @@ public final class ClipHud {
             try {
                 HudElementRegistry.replaceElement(id, old -> (g, d) -> {
                     if (!Guard.test("clip.hide", () -> ClipMode.hides(bit), false)) {
+                        //? if >=26.1 {
+                        /*old.extractRenderState(g, d);
+                        *///?} else {
                         old.render(g, d);
+                        //?}
                     }
                 });
             } catch (RuntimeException | LinkageError e) {
@@ -83,7 +92,7 @@ public final class ClipHud {
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
         int phase = ClipMode.phase();
-        if (phase != 0 && Minecraft.getInstance().screen == null) {
+        if (phase != 0 && Mc.screen() == null) {
             int w = g.guiWidth();
             int h = g.guiHeight();
             if (phase == 1) {

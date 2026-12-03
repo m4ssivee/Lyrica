@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.studio.pages.ClipPage;
 import io.github.m4ssivee.lyrica.client.studio.pages.EffectsPage;
@@ -157,13 +159,21 @@ public final class StudioScreen extends Screen {
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    *///?} else {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    //?}
         Draw.blurBehind(g);
         g.fill(0, 0, this.width, this.height, -1727460590);
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    *///?} else {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    //?}
         if (this.pending != null) {
             this.page = this.pending;
             this.pending = null;
@@ -234,19 +244,19 @@ public final class StudioScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        boolean command = (event.modifiers() & 10) != 0;
-        if (command && event.key() == 75) {
+        boolean command = (event.modifiers() & Input.SHORTCUT) != 0;
+        if (command && event.key() == InputConstants.KEY_K) {
             this.root.setFocused(false);
             this.topBar.focusSearch();
             return true;
         } else {
-            return this.root.keyPressed(event.key(), event.scancode(), event.modifiers()) || super.keyPressed(event);
+            return this.root.keyPressed(event.key(), Input.scancode(event), event.modifiers()) || super.keyPressed(event);
         }
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        return this.root.charTyped(event.codepoint(), event.modifiers()) || super.charTyped(event);
+        return this.root.charTyped(event.codepoint(), Input.modifiers(event)) || super.charTyped(event);
     }
 
     @Override

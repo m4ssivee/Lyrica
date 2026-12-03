@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.clip;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.Window;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.core.clip.ClipState;
@@ -45,7 +46,7 @@ public final class ClipMode {
     private static void offMessage() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
-            mc.gui.setOverlayMessage(Component.translatable("lyrica.clip.off"), false);
+            Mc.actionBar(Component.translatable("lyrica.clip.off"));
         }
     }
 

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -123,7 +124,7 @@ public final class MatchRow extends Widget {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         LrcLibClient.Candidate c = this.candidate.get();
-        if (button == 0 && c != null && c.synced() && this.contains(mx, my)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && c != null && c.synced() && this.contains(mx, my)) {
             Session.get().useCandidate(c.id());
             return true;
         } else {

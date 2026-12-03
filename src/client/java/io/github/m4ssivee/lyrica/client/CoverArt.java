@@ -2,7 +2,11 @@ package io.github.m4ssivee.lyrica.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.textures.FilterMode;
+*///?} else {
 import com.mojang.blaze3d.textures.FilterMode;
+//?}
 import io.github.m4ssivee.lyrica.core.Palette;
 import java.awt.image.BufferedImage;
 import java.io.File;

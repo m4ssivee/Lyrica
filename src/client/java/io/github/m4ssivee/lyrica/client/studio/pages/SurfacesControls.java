@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.studio.DisabledReasons;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
@@ -252,7 +253,7 @@ final class SurfacesControls extends Panel {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 this.set.accept(!this.get.getAsBoolean());
                 return true;
             } else {
@@ -323,7 +324,7 @@ final class SurfacesControls extends Panel {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 int v = this.get.getAsInt();
                 if (this.minus.contains(mx, my) && v > this.min) {
                     this.set.accept(v - 1);

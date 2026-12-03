@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.ui.Button;
@@ -51,7 +53,7 @@ final class Rail extends Panel {
         String show = I18n.get("lyrica.studio.show");
         float sw = Draw.width(Fonts.Face.UI_BOLD, show, 13.0F) + 24.0F;
         String guide = I18n.get("lyrica.studio.setup_guide");
-        this.add(new Button(new Rect(x, card.y() - 46.0F, w, 36.0F), guide, Button.Style.QUIET, () -> Minecraft.getInstance().setScreen(new WelcomeScreen())));
+        this.add(new Button(new Rect(x, card.y() - 46.0F, w, 36.0F), guide, Button.Style.QUIET, () -> Mc.setScreen(new WelcomeScreen())));
         this.add(new Rail.ShowButton(new Rect(card.right() - 10.0F - sw, card.y() + 27.0F, sw, 22.0F), show));
     }
 
@@ -160,7 +162,7 @@ final class Rail extends Panel {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 if (this.page.available() && !this.selected) {
                     this.open.accept(this.page);
                 }

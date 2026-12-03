@@ -119,7 +119,11 @@ public final class Draw {
             g.pose().pushMatrix();
             g.pose().translate(x, top);
             g.pose().scale(k, k);
+            //? if >=26.1 {
+            /*g.text(Fonts.font(), shaped.text(), 0, 0, argb, false);
+            *///?} else {
             g.drawString(Fonts.font(), shaped.text(), 0, 0, argb, false);
+            //?}
             g.pose().popMatrix();
         }
     }

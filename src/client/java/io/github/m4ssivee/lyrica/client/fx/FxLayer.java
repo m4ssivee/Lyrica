@@ -15,7 +15,7 @@ import io.github.m4ssivee.lyrica.core.settings.SceneKind;
 import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import io.github.m4ssivee.lyrica.client.compat.WorldPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
@@ -122,7 +122,7 @@ public final class FxLayer {
         }
     }
 
-    public void world(WorldRenderContext ctx, LineBox.Set boxes, PlaybackView v, Look look, SceneKind kind) {
+    public void world(WorldPass ctx, LineBox.Set boxes, PlaybackView v, Look look, SceneKind kind) {
         if (!this.failed) {
             try {
                 this.worldUnsafe(ctx, boxes, v, look, kind);
@@ -132,14 +132,14 @@ public final class FxLayer {
         }
     }
 
-    private void worldUnsafe(WorldRenderContext ctx, LineBox.Set boxes, PlaybackView v, Look look, SceneKind kind) {
+    private void worldUnsafe(WorldPass ctx, LineBox.Set boxes, PlaybackView v, Look look, SceneKind kind) {
         if (boxes != null && kind != SceneKind.MINIMAL && kind != SceneKind.CINEMA) {
             this.follow(v, look, kind);
             this.quads.begin(ctx.commandQueue());
             long pos = v.positionMs();
             int accent = IconDraw.lighten(LyricText.highlight(look, v.palette()), 0.6F);
             float guiScale = guiScale();
-            Vec3 camPos = ctx.worldState().cameraRenderState.pos;
+            Vec3 camPos = ctx.camera().pos;
 
             for (int i = 0; i < boxes.size(); i++) {
                 LineBox b = boxes.get(i);

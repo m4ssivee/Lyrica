@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.studio.ColorPopover;
 import io.github.m4ssivee.lyrica.client.studio.DisabledReasons;
@@ -193,7 +194,7 @@ final class TextControls extends Panel {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 this.onClick.run();
                 return true;
             } else {

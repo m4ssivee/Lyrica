@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.pvp.PvpWatch;
@@ -210,7 +211,7 @@ public final class PvpPage implements Page {
 
             @Override
             public boolean keyPressed(int key, int scancode, int modifiers) {
-                if ((key == 257 || key == 335) && this.enabled()) {
+                if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && this.enabled()) {
                     String h = PvpWatch.hostOf(Controls.this.draft);
                     if (!h.isEmpty() && h.length() <= 253 && !PvpPage.settings().pvpServers.contains(h) && PvpPage.settings().pvpServers.size() < 32) {
                         PvpPage.edit(true, s -> s.pvpServers.add(h));
@@ -286,7 +287,7 @@ public final class PvpPage implements Page {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            int i = button == 0 && this.enabled() ? this.chipAt(mx, my, null) : -1;
+            int i = button == InputConstants.MOUSE_BUTTON_LEFT && this.enabled() ? this.chipAt(mx, my, null) : -1;
             if (i < 0) {
                 return false;
             }

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.pvp;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Guard;
 import io.github.m4ssivee.lyrica.client.Session;
@@ -82,7 +83,7 @@ public final class PvpWatch {
         Component msg = Session.get().settings().pvpMode == PvpMode.OFF
             ? Component.translatable("lyrica.pvp.keyOff")
             : Component.translatable(TRACKER.inFight() ? "lyrica.pvp.keyOn" : "lyrica.pvp.keyDone", Keys.PVP.getTranslatedKeyMessage());
-        mc.gui.setOverlayMessage(msg, false);
+        Mc.actionBar(msg);
     }
 
     public static float blend() {

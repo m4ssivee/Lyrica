@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.Window;
 import io.github.m4ssivee.lyrica.client.Guard;
 import io.github.m4ssivee.lyrica.client.Session;
@@ -19,7 +20,7 @@ import io.github.m4ssivee.lyrica.core.settings.Settings;
 import io.github.m4ssivee.lyrica.core.surface.Canvas;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import io.github.m4ssivee.lyrica.client.compat.WorldPass;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -109,7 +110,7 @@ public final class SceneHost {
     }
 
     private static boolean studioOpen() {
-        return Minecraft.getInstance().screen instanceof StudioScreen || WelcomeScreen.isOpen();
+        return Mc.screen() instanceof StudioScreen || WelcomeScreen.isOpen();
     }
 
     public void tick(Minecraft mc) {
@@ -134,7 +135,7 @@ public final class SceneHost {
         });
     }
 
-    public void world(WorldRenderContext ctx) {
+    public void world(WorldPass ctx) {
         String feature = "world." + Session.get().sceneKind().name().toLowerCase(java.util.Locale.ROOT);
         if (!Guard.run(feature, () -> this.worldUnsafe(ctx))) {
             this.dropAfterFailure();
@@ -148,7 +149,7 @@ public final class SceneHost {
         }
     }
 
-    private void worldUnsafe(WorldRenderContext ctx) {
+    private void worldUnsafe(WorldPass ctx) {
         Session s = Session.get();
         PlaybackView v = s.view();
         this.fx.frame(s.look());
@@ -170,7 +171,7 @@ public final class SceneHost {
                 } else {
                     Minecraft mc = Minecraft.getInstance();
                     Window w = mc.getWindow();
-                    CameraRenderState cam = ctx.worldState().cameraRenderState;
+                    CameraRenderState cam = ctx.camera();
                     FightDraw.begin(a, st.clearSpace, w.getGuiScaledWidth(), w.getGuiScaledHeight());
                     if (cam.orientation != null) {
                         double fov = Math.toRadians(mc.options.fov().get().intValue());

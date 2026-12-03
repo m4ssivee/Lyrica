@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.clip.ClipUndo;
 import io.github.m4ssivee.lyrica.core.JdkHttpGetter;
 import io.github.m4ssivee.lyrica.core.LrcLibClient;
@@ -150,7 +151,7 @@ public final class Session {
 
     /** The media helper runs only while it is needed: in a world, or with a Lyrica screen open. */
     private void bridgeLife(Minecraft client) {
-        boolean needed = client.level != null || client.screen instanceof StudioScreen || WelcomeScreen.isOpen();
+        boolean needed = client.level != null || Mc.screen() instanceof StudioScreen || WelcomeScreen.isOpen();
         long now = System.currentTimeMillis();
         if (needed) {
             this.bridgeIdleSinceMs = -1L;
@@ -181,7 +182,7 @@ public final class Session {
 
     void tick(Minecraft client) {
         this.bridgeLife(client);
-        if (client.getOverlay() == null) {
+        if (!Mc.overlayShown()) {
             long now = System.currentTimeMillis();
             NowPlaying np = this.bridge.latest();
             String key = np.hasTrack() ? np.trackKey() : "";
@@ -346,7 +347,7 @@ public final class Session {
         this.studioExecutor.execute(() -> {
             try {
                 Files.createDirectories(dir);
-                Util.getPlatform().openPath(dir);
+                Mc.openPath(dir);
             } catch (IOException | RuntimeException e) {
                 LOGGER.warn("Could not open {}: {}", dir, e.toString());
             }

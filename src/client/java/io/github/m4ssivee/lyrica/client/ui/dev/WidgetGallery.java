@@ -1,6 +1,8 @@
 package io.github.m4ssivee.lyrica.client.ui.dev;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import io.github.m4ssivee.lyrica.client.compat.Mc;
+import io.github.m4ssivee.lyrica.client.compat.Input;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.ui.Button;
 import io.github.m4ssivee.lyrica.client.ui.Card;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
@@ -21,7 +23,7 @@ import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import io.github.m4ssivee.lyrica.client.compat.FabricCompat;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping.Category;
@@ -58,13 +60,13 @@ public final class WidgetGallery extends Screen {
 
     public static void install() {
         if (Boolean.getBoolean("lyrica.dev")) {
-            KeyMapping key = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.lyrica.gallery", Type.KEYSYM, 297, Category.register(Identifier.fromNamespaceAndPath("lyrica", "dev")))
+            KeyMapping key = FabricCompat.registerKey(
+                new KeyMapping("key.lyrica.gallery", InputConstants.KEY_F8, Category.register(Identifier.fromNamespaceAndPath("lyrica", "dev")))
             );
             ClientTickEvents.END_CLIENT_TICK.register(client -> io.github.m4ssivee.lyrica.client.Guard.run("dev.gallery", () -> {
                 while (key.consumeClick()) {
-                    if (client.screen == null) {
-                        client.setScreen(new WidgetGallery());
+                    if (Mc.screen() == null) {
+                        Mc.setScreen(new WidgetGallery());
                     }
                 }
             }));
@@ -178,13 +180,21 @@ public final class WidgetGallery extends Screen {
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    *///?} else {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    //?}
         Draw.blurBehind(g);
         g.fill(0, 0, this.width, this.height, -1727460590);
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    *///?} else {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    //?}
         long now = Util.getMillis();
         Minecraft mc = Minecraft.getInstance();
         double[] m = this.design(mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow()));
@@ -239,12 +249,12 @@ public final class WidgetGallery extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        return this.root.keyPressed(event.key(), event.scancode(), event.modifiers()) || super.keyPressed(event);
+        return this.root.keyPressed(event.key(), Input.scancode(event), event.modifiers()) || super.keyPressed(event);
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        return this.root.charTyped(event.codepoint(), event.modifiers()) || super.charTyped(event);
+        return this.root.charTyped(event.codepoint(), Input.modifiers(event)) || super.charTyped(event);
     }
 
     @Override

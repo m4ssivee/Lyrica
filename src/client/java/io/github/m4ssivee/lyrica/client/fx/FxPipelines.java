@@ -1,13 +1,40 @@
 package io.github.m4ssivee.lyrica.client.fx;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import java.util.HashMap;
+import java.util.Map;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline.Builder;
+import java.util.Optional;
+*///?} else if >=26.2 {
+/*import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
+import com.mojang.blaze3d.platform.CompareOp;
+import java.util.Optional;
+*///?} else if >=26.1 {
+/*import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import java.util.Optional;
+*///?} else {
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
 import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import java.util.HashMap;
-import java.util.Map;
+//?}
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
@@ -47,6 +74,48 @@ final class FxPipelines {
         return onWall && ON_WALL_ADD != null && texture.getPath().startsWith("textures/fx/glow");
     }
 
+    // The pipelines: translucent textured quads (position_tex_color), no culling, no depth writes.
+    // SEE_THROUGH ignores depth, ON_WALL keeps the depth test with a polygon offset, ON_WALL_ADD also adds light.
+    //? if >=26.2 {
+    /*// 26.2+ (renderpearl from 26.3): GUI_TEXTURED_SNIPPET is exactly position_tex_color + projection/transforms + Sampler0,
+    // translucent, quads; only the depth state differs.
+    private static Builder base(String name) {
+        return RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
+            .withCull(false);
+    }
+
+    private static RenderPipeline seeThrough() {
+        return base("fx_see_through").withDepthStencilState(Optional.empty()).build();
+    }
+
+    private static RenderPipeline onWall(boolean add) {
+        Builder b = base(add ? "fx_on_wall_add" : "fx_on_wall")
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -10.0F));
+        return (add ? b.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)) : b).build();
+    }
+    *///?} else if >=26.1 {
+    /*private static Builder base(String name) {
+        return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
+            .withVertexShader("core/position_tex_color")
+            .withFragmentShader("core/position_tex_color")
+            .withSampler("Sampler0")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, Mode.QUADS);
+    }
+
+    private static RenderPipeline seeThrough() {
+        return base("fx_see_through").withDepthStencilState(Optional.empty()).build();
+    }
+
+    private static RenderPipeline onWall(boolean add) {
+        Builder b = base(add ? "fx_on_wall_add" : "fx_on_wall")
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -10.0F));
+        return (add ? b.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)) : b).build();
+    }
+    *///?} else {
     private static Builder base(String name) {
         return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
@@ -58,6 +127,16 @@ final class FxPipelines {
             .withDepthWrite(false)
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, Mode.QUADS);
     }
+
+    private static RenderPipeline seeThrough() {
+        return base("fx_see_through").withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).build();
+    }
+
+    private static RenderPipeline onWall(boolean add) {
+        Builder b = base(add ? "fx_on_wall_add" : "fx_on_wall");
+        return (add ? b.withBlend(BlendFunction.LIGHTNING) : b).withDepthBias(-1.0F, -10.0F).build();
+    }
+    //?}
 
     static void init() {
     }
@@ -107,11 +186,9 @@ final class FxPipelines {
             LOGGER.info("Lyrica effects: a shader mod (Iris) is loaded, using the game's text render types");
         } else {
             try {
-                see = RenderPipelines.register(base("fx_see_through").withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).build());
-                wall = RenderPipelines.register(base("fx_on_wall").withDepthBias(-1.0F, -10.0F).build());
-                wallAdd = RenderPipelines.register(
-                    base("fx_on_wall_add").withBlend(BlendFunction.LIGHTNING).withDepthBias(-1.0F, -10.0F).build()
-                );
+                see = RenderPipelines.register(seeThrough());
+                wall = RenderPipelines.register(onWall(false));
+                wallAdd = RenderPipelines.register(onWall(true));
             } catch (Throwable t) {
                 fail(t);
             }

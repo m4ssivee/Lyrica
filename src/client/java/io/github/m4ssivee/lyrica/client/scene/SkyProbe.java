@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
 import io.github.m4ssivee.lyrica.core.play.PlaybackView;
 import io.github.m4ssivee.lyrica.core.scene.SkyPlace;
@@ -58,7 +59,7 @@ final class SkyProbe {
     void tick(Minecraft mc, Look look, PlaybackView v) {
         ClientLevel lvl = mc.level;
         LocalPlayer p = mc.player;
-        Camera cam = mc.gameRenderer.getMainCamera();
+        Camera cam = Mc.mainCamera();
         if (lvl != null && p != null && cam.isInitialized()) {
             // probe from the camera, so third-person views look where the line goes
             Vec3 eye = cam.position();

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.ui.Button;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -84,7 +85,7 @@ final class TopBar extends Panel {
     public boolean keyPressed(int key, int scancode, int modifiers) {
         if (this.search.isFocused()) {
             String q = this.query.get();
-            if ((key == 257 || key == 335) && !q.isBlank()) {
+            if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && !q.isBlank()) {
                 List<SettingSearch.Hit> hits = SettingSearch.find(q);
                 if (!hits.isEmpty()) {
                     this.pick(hits.get(0));
@@ -93,7 +94,7 @@ final class TopBar extends Panel {
                 return true;
             }
 
-            if (key == 256 && !q.isEmpty()) {
+            if (key == InputConstants.KEY_ESCAPE && !q.isEmpty()) {
                 this.setQuery.accept("");
                 this.search.setFocused(false);
                 return true;
@@ -204,7 +205,7 @@ final class TopBar extends Panel {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 for (int i = 0; i < this.hits.size(); i++) {
                     if (this.row(i).contains(mx, my)) {
                         this.pick.accept(this.hits.get(i));

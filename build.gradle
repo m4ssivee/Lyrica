@@ -25,6 +25,10 @@ base { archivesName = project.archives_base_name }
 stonecutter.replacements.regex(unobf) {
 	replace('\\bGuiGraphics\\b', 'GuiGraphicsExtractor', '\\bGuiGraphicsExtractor\\b', 'GuiGraphics')
 }
+// 26.1 moved the level render states into renderer.state.level.
+stonecutter.replacements.string(unobf) {
+	replace('renderer.state.CameraRenderState', 'renderer.state.level.CameraRenderState')
+}
 
 loom {
 	splitEnvironmentSourceSets()

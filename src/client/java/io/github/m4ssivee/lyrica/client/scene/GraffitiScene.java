@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
@@ -26,7 +27,7 @@ import java.util.Arrays;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import io.github.m4ssivee.lyrica.client.compat.WorldPass;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.CameraRenderState;
@@ -157,7 +158,7 @@ final class GraffitiScene implements SceneRenderer {
     }
 
     @Override
-    public void world(WorldRenderContext ctx, PlaybackView v, Look look, long nowMs) {
+    public void world(WorldPass ctx, PlaybackView v, Look look, long nowMs) {
         long t0 = DEV ? System.nanoTime() : 0L;
         this.draw(ctx, v, look, nowMs);
         if (DEV) {
@@ -191,12 +192,12 @@ final class GraffitiScene implements SceneRenderer {
         }
     }
 
-    private void draw(WorldRenderContext ctx, PlaybackView v, Look look, long nowMs) {
+    private void draw(WorldPass ctx, PlaybackView v, Look look, long nowMs) {
         this.boxes.clear();
-        CameraRenderState cam = ctx.worldState().cameraRenderState;
+        CameraRenderState cam = ctx.camera();
         if (cam.orientation != null && cam.pos != null) {
             Minecraft mc = Minecraft.getInstance();
-            Camera main = mc.gameRenderer.getMainCamera();
+            Camera main = Mc.mainCamera();
             if (mc.level != this.level) {
                 this.reset();
                 this.level = mc.level;

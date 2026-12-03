@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -178,7 +180,7 @@ public final class ColorPopover extends Widget {
         this.typing = this.field().contains(mx, my);
         this.caretMovedMs = Util.getMillis();
 
-        for (int i = 0; i < PRESETS.length && button == 0; i++) {
+        for (int i = 0; i < PRESETS.length && button == InputConstants.MOUSE_BUTTON_LEFT; i++) {
             if (this.chip(i).contains(mx, my)) {
                 this.choose(PRESETS[i]);
             }
@@ -234,8 +236,8 @@ public final class ColorPopover extends Widget {
         }
 
         switch (key) {
-            case 86:
-                boolean shortcut = (modifiers & 10) != 0;
+            case InputConstants.KEY_V:
+                boolean shortcut = (modifiers & Input.SHORTCUT) != 0;
                 if (!this.typing || !shortcut) {
                     return this.typing;
                 }
@@ -250,12 +252,12 @@ public final class ColorPopover extends Widget {
                     this.caretMovedMs = Util.getMillis();
                 }
                 break;
-            case 256:
-            case 257:
-            case 335:
+            case InputConstants.KEY_ESCAPE:
+            case InputConstants.KEY_RETURN:
+            case InputConstants.KEY_NUMPADENTER:
                 this.close();
                 break;
-            case 259:
+            case InputConstants.KEY_BACKSPACE:
                 if (this.typing && !this.hex.isEmpty()) {
                     this.hex = this.hex.substring(0, this.hex.length() - 1);
                     this.caretMovedMs = Util.getMillis();

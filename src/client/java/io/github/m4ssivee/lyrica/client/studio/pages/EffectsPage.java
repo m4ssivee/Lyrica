@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.studio.DisabledReasons;
 import io.github.m4ssivee.lyrica.client.studio.Page;
@@ -107,7 +108,7 @@ public final class EffectsPage implements Page {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 TextControls.edit(true, l -> l.themeMask = l.themeMask ^ this.bit);
                 return true;
             } else {

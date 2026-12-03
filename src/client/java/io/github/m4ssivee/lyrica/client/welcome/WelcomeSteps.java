@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.welcome;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.core.play.MusicSearch;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import io.github.m4ssivee.lyrica.client.Keys;
@@ -152,7 +153,7 @@ final class WelcomeSteps {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 this.listen.accept(this);
                 return true;
             } else {
@@ -299,7 +300,7 @@ final class WelcomeSteps {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 this.pick.accept(this.kind);
                 return true;
             } else {

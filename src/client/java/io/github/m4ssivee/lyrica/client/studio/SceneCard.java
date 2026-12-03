@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
 import io.github.m4ssivee.lyrica.client.ui.Theme;
@@ -207,7 +208,7 @@ public final class SceneCard extends Widget {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0 && this.contains(mx, my)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
             if (this.onDelete != null && this.deleteBox().contains(mx, my)) {
                 this.onDelete.run();
             } else if (!this.active) {
@@ -282,7 +283,7 @@ public final class SceneCard extends Widget {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 if (!this.naming()) {
                     this.draft.set("");
                     this.caretMovedMs = Util.getMillis();
@@ -325,17 +326,17 @@ public final class SceneCard extends Widget {
 
             String name = this.draft.get();
             switch (key) {
-                case 256:
+                case InputConstants.KEY_ESCAPE:
                     this.draft.set(null);
                     break;
-                case 257:
-                case 335:
+                case InputConstants.KEY_RETURN:
+                case InputConstants.KEY_NUMPADENTER:
                     if (!name.isBlank()) {
                         this.draft.set(null);
                         this.save.accept(name.strip());
                     }
                     break;
-                case 259:
+                case InputConstants.KEY_BACKSPACE:
                     if (!name.isEmpty()) {
                         this.draft.set(name.substring(0, name.offsetByCodePoints(name.length(), -1)));
                         this.caretMovedMs = Util.getMillis();

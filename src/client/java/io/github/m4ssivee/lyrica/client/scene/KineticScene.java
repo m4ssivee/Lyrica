@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.RenderCompat;
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
@@ -19,7 +21,7 @@ import io.github.m4ssivee.lyrica.core.scene.StageSpot;
 import io.github.m4ssivee.lyrica.core.settings.Look;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import io.github.m4ssivee.lyrica.client.compat.WorldPass;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.CameraRenderState;
@@ -86,12 +88,12 @@ final class KineticScene implements SceneRenderer {
     }
 
     @Override
-    public void world(WorldRenderContext ctx, PlaybackView v, Look look, long nowMs) {
+    public void world(WorldPass ctx, PlaybackView v, Look look, long nowMs) {
         this.boxes.clear();
-        CameraRenderState cam = ctx.worldState().cameraRenderState;
+        CameraRenderState cam = ctx.camera();
         if (cam.orientation != null && cam.pos != null) {
             Minecraft mc = Minecraft.getInstance();
-            Camera main = mc.gameRenderer.getMainCamera();
+            Camera main = Mc.mainCamera();
             if (mc.level != this.level || v.lyrics() != this.source) {
                 this.reset();
                 this.level = mc.level;
@@ -207,7 +209,7 @@ final class KineticScene implements SceneRenderer {
         PoseStack pose = this.sink.pose;
         pose.pushPose();
         pose.translate(rx, ry, rz);
-        pose.mulPose(this.turn.set(this.toWorld).mul(this.facing));
+        RenderCompat.rotate(pose, this.turn.set(this.toWorld).mul(this.facing));
         pose.scale(1.0F, -1.0F, 1.0F);
         b.plane.set(pose.last().pose());
         pose.popPose();
@@ -328,7 +330,7 @@ final class KineticScene implements SceneRenderer {
             PoseStack pose = this.sink.pose;
             pose.pushPose();
             pose.translate(rx, ry, rz);
-            pose.mulPose(this.turn.set(this.toWorld).mul(this.facing));
+            RenderCompat.rotate(pose, this.turn.set(this.toWorld).mul(this.facing));
             pose.translate(this.nowX, -this.fitY[i], 0.0F);
             pose.scale(ub, -ub, ub);
             float slotW = MotionDraw.slotWidth(l, i, pos);

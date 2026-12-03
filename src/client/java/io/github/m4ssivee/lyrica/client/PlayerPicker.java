@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.studio.StudioDraw;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -215,7 +216,7 @@ public final class PlayerPicker extends Widget {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0 && (!this.oneRow || !(mx < this.bounds.x() + this.labelW))) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && (!this.oneRow || !(mx < this.bounds.x() + this.labelW))) {
             double cmx = this.oneRow ? mx + this.scroll : mx;
 
             for (PlayerPicker.Chip c : this.chips) {

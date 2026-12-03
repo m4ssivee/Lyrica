@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.RenderCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.m4ssivee.lyrica.client.pvp.FightDraw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -99,7 +100,7 @@ final class WorldText implements LyricText.Sink {
         this.pose.pushPose();
         this.pose.translate(tx + px, ty + py, 0.0F);
         if (tiltDeg != 0.0F) {
-            this.pose.mulPose(this.tilt.rotationZ((float)Math.toRadians(tiltDeg)));
+            RenderCompat.rotate(this.pose, this.tilt.rotationZ((float)Math.toRadians(tiltDeg)));
         }
 
         this.pose.scale(sx, sy, 1.0F);
@@ -121,7 +122,7 @@ final class WorldText implements LyricText.Sink {
         this.letterLift = 0.005F / blocksPerUnit;
         this.pose.pushPose();
         this.pose.translate(rx, ry, rz);
-        this.pose.mulPose(this.turn.set(toWorld).mul(this.facing));
+        RenderCompat.rotate(this.pose, this.turn.set(toWorld).mul(this.facing));
         this.pose.scale(blocksPerUnit, -blocksPerUnit, blocksPerUnit);
     }
 

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.core.ui.Anim;
 import io.github.m4ssivee.lyrica.core.ui.Rect;
 import java.util.function.BooleanSupplier;
@@ -69,7 +70,7 @@ public class Card extends Widget {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0 && this.contains(mx, my)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
             this.onClick.run();
             return true;
         } else {

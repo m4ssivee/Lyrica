@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.clip.ClipHud;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
 import io.github.m4ssivee.lyrica.client.pvp.PvpWatch;
@@ -18,18 +19,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
-import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys.Client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,19 +49,19 @@ public final class LyricaClient implements ClientModInitializer {
             Guard.run("welcome.tick", () -> welcomeTick(client, session));
             Guard.run("keys", () -> {
                 while (Keys.STUDIO.consumeClick()) {
-                    if (client.screen == null) {
+                    if (Mc.screen() == null) {
                         openStudio(client);
                     }
                 }
 
                 while (Keys.EARLIER.consumeClick()) {
-                    if (client.screen == null) {
+                    if (Mc.screen() == null) {
                         session.nudgeOffset(100);
                     }
                 }
 
                 while (Keys.LATER.consumeClick()) {
-                    if (client.screen == null) {
+                    if (Mc.screen() == null) {
                         session.nudgeOffset(-100);
                     }
                 }
@@ -74,7 +70,7 @@ public final class LyricaClient implements ClientModInitializer {
                 ClipMode.tick(client);
 
                 while (Keys.CLIP.consumeClick()) {
-                    if (client.screen == null || ClipMode.on()) {
+                    if (Mc.screen() == null || ClipMode.on()) {
                         ClipMode.toggle();
                     }
                 }
@@ -83,14 +79,14 @@ public final class LyricaClient implements ClientModInitializer {
                 PvpWatch.tick(client);
 
                 while (Keys.PVP.consumeClick()) {
-                    if (client.screen == null) {
+                    if (Mc.screen() == null) {
                         PvpWatch.keyToggle(client);
                     }
                 }
             });
             Guard.run("hide.key", () -> {
                 while (Keys.HIDE.consumeClick()) {
-                    if (client.screen == null) {
+                    if (Mc.screen() == null) {
                         session.toggleLyricsShown();
                         showHiddenMessage(client, session.lyricsShown());
                     }
@@ -111,20 +107,19 @@ public final class LyricaClient implements ClientModInitializer {
                         }
                     }));
                     if (screen instanceof PauseScreen) {
-                        Screens.getButtons(screen)
+                        io.github.m4ssivee.lyrica.client.compat.FabricCompat.widgets(screen)
                             .add(Button.builder(Component.translatable("lyrica.studio.pause_button"), b -> openStudio(client)).bounds(6, 6, 60, 20).build());
                     }
                 })
             );
         Identifier reload = Identifier.fromNamespaceAndPath("lyrica", "font_caches");
-        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloader(reload, (ResourceManagerReloadListener)manager -> {
+        io.github.m4ssivee.lyrica.client.compat.FabricCompat.reloadAfterFonts(reload, (ResourceManagerReloadListener)manager -> {
             Fonts.clearCache();
             StudioDraw.clearCache();
             DisabledReasons.clearCache();
             scenes.clearCaches();
         });
-        ResourceLoader.get(PackType.CLIENT_RESOURCES).addReloaderOrdering(Client.FONTS, reload);
-        WorldRenderEvents.AFTER_ENTITIES.register(scenes::world);
+        io.github.m4ssivee.lyrica.client.compat.FabricCompat.onWorld(scenes::world);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("lyrica", "scene"), scenes::hud);
         ClipHud.install();
         PvpWatch.install();
@@ -135,23 +130,23 @@ public final class LyricaClient implements ClientModInitializer {
 
     private static void showHiddenMessage(Minecraft client, boolean shown) {
         Component msg = shown ? Component.translatable("lyrica.hide.shown") : Component.translatable("lyrica.hide.hidden", Keys.HIDE.getTranslatedKeyMessage());
-        client.gui.setOverlayMessage(msg, false);
+        Mc.actionBar(msg);
     }
 
     private static void openStudio(Minecraft client) {
-        client.setScreen(new StudioScreen(StudioScreen.defaultPages().get(0)));
+        Mc.setScreen(new StudioScreen(StudioScreen.defaultPages().get(0)));
     }
 
     private static void welcomeTick(Minecraft client, Session session) {
         if (!session.settings().welcomed && client.level != null && client.player != null) {
-            if (client.screen == null
-                && client.getOverlay() == null
+            if (Mc.screen() == null
+                && !Mc.overlayShown()
                 && !(PvpWatch.blend() > 0.0F)
                 && client.player.hurtTime <= 0
                 && (client.player.tickCount - client.player.getLastHurtByMobTimestamp() >= 20 || client.player.getLastHurtByMob() == null)) {
                 if (++welcomeTicks >= 30) {
                     welcomeTicks = 0;
-                    client.setScreen(new WelcomeScreen());
+                    Mc.setScreen(new WelcomeScreen());
                 }
             } else {
                 welcomeTicks = 0;

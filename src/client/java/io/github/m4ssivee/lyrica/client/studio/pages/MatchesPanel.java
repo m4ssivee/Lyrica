@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.studio.MatchRow;
 import io.github.m4ssivee.lyrica.client.ui.Button;
@@ -38,7 +39,7 @@ final class MatchesPanel extends Panel {
         this.add(new TextField(new Rect(x, y, w, 44.0F), I18n.get("lyrica.sync.search_hint"), () -> query.text, t -> query.text = t) {
             @Override
             public boolean keyPressed(int key, int scancode, int modifiers) {
-                if (this.focused && (key == 257 || key == 335) && !MatchesPanel.demo()) {
+                if (this.focused && (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && !MatchesPanel.demo()) {
                     Session.get().findMatches(query.text);
                 }
 

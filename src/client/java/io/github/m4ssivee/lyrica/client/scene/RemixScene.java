@@ -7,7 +7,7 @@ import io.github.m4ssivee.lyrica.core.settings.Look;
 import io.github.m4ssivee.lyrica.core.surface.Canvas;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import io.github.m4ssivee.lyrica.client.compat.WorldPass;
 
 @Environment(EnvType.CLIENT)
 final class RemixScene implements SceneRenderer {
@@ -26,7 +26,7 @@ final class RemixScene implements SceneRenderer {
     }
 
     @Override
-    public void world(WorldRenderContext ctx, PlaybackView v, Look look, long nowMs) {
+    public void world(WorldPass ctx, PlaybackView v, Look look, long nowMs) {
         this.graffiti.world(ctx, v, look, nowMs);
     }
 

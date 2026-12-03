@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.surface;
 
+import io.github.m4ssivee.lyrica.client.compat.RenderCompat;
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.m4ssivee.lyrica.core.surface.Canvas;
 import io.github.m4ssivee.lyrica.core.surface.CanvasGeom;
@@ -7,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import io.github.m4ssivee.lyrica.client.compat.WorldPass;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -41,15 +43,15 @@ public final class ScanOverlay {
     private final double[] p = new double[3];
     private final Quaternionf turn = new Quaternionf();
 
-    public void draw(WorldRenderContext ctx, SurfaceScanner scanner, Canvas inUse, Quaternionf toWorld, int range, long nowMs) {
-        CameraRenderState cam = ctx.worldState().cameraRenderState;
+    public void draw(WorldPass ctx, SurfaceScanner scanner, Canvas inUse, Quaternionf toWorld, int range, long nowMs) {
+        CameraRenderState cam = ctx.camera();
         List<Canvas> canvases = scanner.canvases();
         if (cam.pos != null && cam.orientation != null && !canvases.isEmpty()) {
             double ex = cam.pos.x;
             double ey = cam.pos.y;
             double ez = cam.pos.z;
             double far = (double)(range + 8) * (range + 8);
-            Camera main = Minecraft.getInstance().gameRenderer.getMainCamera();
+            Camera main = Mc.mainCamera();
             double yaw = Math.toRadians(main.yRot());
             double pitch = Math.toRadians(main.xRot());
             this.lookX = -Math.sin(yaw) * Math.cos(pitch);
@@ -78,7 +80,7 @@ public final class ScanOverlay {
             int count = n;
             PoseStack pose = ctx.matrices();
             pose.pushPose();
-            pose.mulPose(toWorld);
+            RenderCompat.rotate(pose, toWorld);
             ctx.commandQueue().submitCustomGeometry(pose, RenderTypes.lines(), (last, out) -> {
                 for (int i = 0; i < count; i++) {
                     for (int kx = 0; kx < 4; kx++) {
@@ -109,7 +111,7 @@ public final class ScanOverlay {
                     CanvasGeom.center(c, 0.3, this.p);
                     pose.pushPose();
                     pose.translate((float)(this.p[0] - ex), (float)(this.p[1] - ey), (float)(this.p[2] - ez));
-                    pose.mulPose(this.turn.set(cam.orientation));
+                    RenderCompat.rotate(pose, this.turn.set(cam.orientation));
                     pose.scale(0.03F, -0.03F, 0.03F);
                     int color = c.equals(inUse) ? -34235 : -1;
                     ctx.commandQueue()

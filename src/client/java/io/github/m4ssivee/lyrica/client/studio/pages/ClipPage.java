@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.clip.ClipHud;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Session;
@@ -222,14 +224,14 @@ public final class ClipPage implements Page {
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
-            if (button == 0 && this.contains(mx, my)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && this.contains(mx, my)) {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.level == null) {
                     return true;
                 }
 
                 boolean wasOn = ClipMode.on();
-                mc.setScreen(null);
+                Mc.setScreen(null);
                 if (wasOn) {
                     ClipMode.stop();
                 } else {

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.welcome;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.PlayerPicker;
@@ -57,7 +58,7 @@ public final class WelcomeScreen extends Screen {
     }
 
     public static boolean isOpen() {
-        return Minecraft.getInstance().screen instanceof WelcomeScreen;
+        return Mc.screen() instanceof WelcomeScreen;
     }
 
     @Override
@@ -150,13 +151,21 @@ public final class WelcomeScreen extends Screen {
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    *///?} else {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    //?}
         Draw.blurBehind(g);
         g.fill(0, 0, this.width, this.height, -1475802350);
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    *///?} else {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    //?}
         if (this.dirty) {
             this.dirty = false;
             this.rebuildWidgets();
@@ -282,7 +291,7 @@ public final class WelcomeScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (this.listening != null) {
-            if (event.key() != 256) {
+            if (event.key() != InputConstants.KEY_ESCAPE) {
                 WelcomeSteps.bind(this.listening.mapping(), InputConstants.getKey(event));
                 this.dirty = true;
             }
