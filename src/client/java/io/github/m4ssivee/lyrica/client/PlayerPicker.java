@@ -150,7 +150,7 @@ public final class PlayerPicker extends Widget {
 
         float left = this.bounds.x() + this.labelW;
         if (this.oneRow) {
-            g.enableScissor((int)left, (int)this.bounds.y() - 2, (int)this.bounds.right(), (int)this.bounds.bottom() + 2);
+            Gui2D.scissor(g, (int)left, (int)this.bounds.y() - 2, (int)this.bounds.right(), (int)this.bounds.bottom() + 2);
             Gui2D.push(g);
             Gui2D.translate(g, -this.scroll, 0.0F);
         }

@@ -24,7 +24,14 @@ public final class LyricaMixinPlugin implements IMixinConfigPlugin {
     *///?} else {
     private static final boolean WORLD_HOOK = false;
     //?}
+    /** Before 1.21.4 Fabric cannot replace vanilla HUD layers: clip mode hides them with HudHideMixin and friends. */
+    //? if <1.21.4 {
+    /*private static final boolean HUD_HOOK = true;
+    *///?} else {
+    private static final boolean HUD_HOOK = false;
+    //?}
     private static volatile boolean handHooked;
+    private static volatile boolean hudHooked;
     private static volatile boolean nameTagHooked;
 
     public static boolean handHooked() {
@@ -33,6 +40,11 @@ public final class LyricaMixinPlugin implements IMixinConfigPlugin {
 
     public static boolean nameTagHooked() {
         return nameTagHooked;
+    }
+
+    /** Before 1.21.4: whether HudHideMixin attached to the game's HUD (Gui). */
+    public static boolean hudHooked() {
+        return hudHooked;
     }
 
     private static boolean calls(ClassNode target, String handler) {
@@ -59,6 +71,13 @@ public final class LyricaMixinPlugin implements IMixinConfigPlugin {
                 LOG.info("Lyrica: world render hook attached ({})", targetClassName);
             } else {
                 LOG.warn("Lyrica: the world render hook found nothing to attach to in {}; lyrics in the world are off on this version", targetClassName);
+            }
+        } else if (mixinClassName.endsWith(".HudHideMixin")) {
+            hudHooked = calls(targetClass, "lyrica$hideHud");
+            report("HUD", hudHooked, targetClassName);
+        } else if (mixinClassName.endsWith(".BossBarHideMixin") || mixinClassName.endsWith(".SubtitleHideMixin")) {
+            if (!calls(targetClass, "lyrica$hideHud")) {
+                LOG.warn("Lyrica: the HUD hook found nothing to attach to in {}", targetClassName);
             }
         } else if (mixinClassName.endsWith(".HandMixin")) {
             handHooked = calls(targetClass, "lyrica$hideHand");
@@ -87,6 +106,10 @@ public final class LyricaMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".WorldHookMixin")) {
             return WORLD_HOOK;
+        }
+
+        if (mixinClassName.endsWith(".HudHideMixin") || mixinClassName.endsWith(".BossBarHideMixin") || mixinClassName.endsWith(".SubtitleHideMixin")) {
+            return HUD_HOOK;
         }
 
         return true;

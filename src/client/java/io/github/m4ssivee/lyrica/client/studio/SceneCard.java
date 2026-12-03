@@ -60,7 +60,7 @@ public final class SceneCard extends Widget {
         float h = this.hoverAmount(mx, my, nowMs);
         Draw.rounded(g, this.bounds, 16.0F, Theme.mix(-15394521, -14933710, h));
         Rect p = this.preview();
-        g.enableScissor((int)Math.ceil(p.x()), (int)Math.ceil(p.y()), (int)Math.floor(p.right()), (int)Math.floor(p.bottom()));
+        Gui2D.scissor(g, (int)Math.ceil(p.x()), (int)Math.ceil(p.y()), (int)Math.floor(p.right()), (int)Math.floor(p.bottom()));
         drawPreview(g, this.scene, p);
         g.disableScissor();
         Draw.ring(g, this.bounds, 16.0F, 2.0F, this.active ? -34235 : Theme.white(0.08F + 0.1F * h));
@@ -270,7 +270,7 @@ public final class SceneCard extends Widget {
                 float textW = Draw.width(face, name, 13.0F);
                 float room = field.w() - 24.0F;
                 float shift = Math.max(0.0F, textW - room);
-                g.enableScissor((int)(field.x() + 12.0F), (int)field.y(), (int)(field.right() - 10.0F), (int)field.bottom());
+                Gui2D.scissor(g, (int)(field.x() + 12.0F), (int)field.y(), (int)(field.right() - 10.0F), (int)field.bottom());
                 Draw.text(g, face, name, field.x() + 12.0F - shift, field.centerY() - 6.5F, 13.0F, -789256);
                 g.disableScissor();
                 if ((nowMs - this.caretMovedMs) / 530L % 2L == 0L) {

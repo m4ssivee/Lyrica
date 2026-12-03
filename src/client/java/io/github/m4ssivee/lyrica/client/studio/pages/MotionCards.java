@@ -137,7 +137,7 @@ final class MotionCards {
             int base = Theme.mix(-15394521, -14933710, h);
             Draw.rounded(g, this.bounds, 14.0F, sel ? Theme.mix(base, -34235, 0.1F) : base);
             Rect p = new Rect(this.bounds.x() + 2.0F, this.bounds.y() + 2.0F, this.bounds.w() - 4.0F, this.bounds.h() - 4.0F - 44.0F);
-            g.enableScissor((int)Math.ceil(p.x()), (int)Math.ceil(p.y()), (int)Math.floor(p.right()), (int)Math.floor(p.bottom()));
+            Gui2D.scissor(g, (int)Math.ceil(p.x()), (int)Math.ceil(p.y()), (int)Math.floor(p.right()), (int)Math.floor(p.bottom()));
             Draw.rounded(g, new Rect(p.x(), p.y(), p.w(), p.h() + 14.0F), 12.0F, -14999501);
             long phase = this.phase(h, nowMs, this.loop);
             Pose pose = phase >= 0L && phase < 700L ? LineMotion.entrance(this.entrance, (float)phase / 700.0F, 0, 1, (int)this.loop[0]) : Pose.REST;
@@ -207,7 +207,7 @@ final class MotionCards {
                     }
 
                     float x = cx - this.sampleW / 2.0F;
-                    g.enableScissor((int)Math.floor(x - 2.0F), (int)(cy - this.size), (int)Math.ceil(x + this.sampleW * pose.reveal()), (int)(cy + this.size));
+                    Gui2D.scissor(g, (int)Math.floor(x - 2.0F), (int)(cy - this.size), (int)Math.ceil(x + this.sampleW * pose.reveal()), (int)(cy + this.size));
                     this.drawPose(g, Pose.REST, cx, cy, -19569);
                     g.disableScissor();
                     break;

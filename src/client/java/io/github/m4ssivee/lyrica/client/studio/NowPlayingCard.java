@@ -118,7 +118,7 @@ final class NowPlayingCard extends Panel {
                 float size = full > w ? Math.max(12.0F, 19.0F * w / full) : 19.0F;
                 float space = Math.max(Draw.width(face, " ", size), size * 0.3F);
                 float y = this.middle.y() + 59.75F - size / 2.0F;
-                g.enableScissor((int)x, (int)this.middle.y(), (int)Math.ceil(this.middle.right()), (int)Math.ceil(this.middle.bottom()));
+                Gui2D.scissor(g, (int)x, (int)this.middle.y(), (int)Math.ceil(this.middle.right()), (int)Math.ceil(this.middle.bottom()));
 
                 for (int i = 0; i < words.length; i++) {
                     double fill = i < v.fills().length ? v.fills()[i] : 0.0;

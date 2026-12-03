@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.Keys;
@@ -78,7 +79,7 @@ final class Rail extends Panel {
     @Override
     public void render(GuiGraphics g, double mx, double my, long nowMs) {
         Rect b = this.bounds;
-        g.enableScissor((int)b.x(), (int)b.y(), (int)b.right(), (int)b.bottom());
+        Gui2D.scissor(g, (int)b.x(), (int)b.y(), (int)b.right(), (int)b.bottom());
         Draw.rounded(g, new Rect(b.x(), b.y(), b.w() + 30.0F, b.h()), 23.0F, Theme.white(0.03F));
         g.disableScissor();
         Draw.rounded(g, new Rect(b.right() - 1.0F, b.y(), 1.0F, b.h()), 0.0F, Theme.white(0.07F));

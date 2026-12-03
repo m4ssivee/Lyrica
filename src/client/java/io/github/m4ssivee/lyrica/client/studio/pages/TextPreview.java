@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.scene.LyricText;
 import io.github.m4ssivee.lyrica.client.studio.StudioDraw;
@@ -67,7 +68,7 @@ final class TextPreview extends Widget {
         Session session = Session.get();
         PlaybackView v = session.view();
         Look look = session.look();
-        g.enableScissor(
+        Gui2D.scissor(g, 
             (int)Math.ceil(this.bounds.x()), (int)Math.ceil(this.bounds.y()), (int)Math.floor(this.bounds.right()), (int)Math.floor(this.bounds.bottom())
         );
         float horizon = this.bounds.y() + this.bounds.h() * 0.62F;

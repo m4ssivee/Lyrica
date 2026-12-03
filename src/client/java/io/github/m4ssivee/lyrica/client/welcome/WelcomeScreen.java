@@ -189,7 +189,7 @@ public final class WelcomeScreen extends InputScreen {
 
     private void left(GuiGraphics g, long now) {
         Rect col = new Rect(WINDOW.x() + 1.0F, WINDOW.y() + 1.0F, 400.0F, WINDOW.h() - 2.0F);
-        g.enableScissor((int)col.x(), (int)col.y(), (int)col.right(), (int)col.bottom());
+        Gui2D.scissor(g, (int)col.x(), (int)col.y(), (int)col.right(), (int)col.bottom());
         Draw.rounded(g, new Rect(col.x(), col.y(), col.w() + 30.0F, col.h()), 23.0F, 788494917);
         Draw.gradient(g, new Rect(col.x(), col.y() + col.h() * 0.4F, col.w(), col.h() * 0.6F), 0.0F, 0, 527982812, false);
         g.disableScissor();

@@ -3,6 +3,6 @@
   "package": "io.github.m4ssivee.lyrica.client.mixin",
   "plugin": "io.github.m4ssivee.lyrica.client.LyricaMixinPlugin",
   "compatibilityLevel": "JAVA_${java}",
-  "client": ["HandMixin", "NameTagMixin", "WorldHookMixin"],
+  "client": ["HandMixin", "NameTagMixin", "WorldHookMixin", "HudHideMixin", "BossBarHideMixin", "SubtitleHideMixin"],
   "injectors": {"defaultRequire": 0}
 }

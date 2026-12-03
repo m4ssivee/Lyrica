@@ -117,6 +117,22 @@ public final class Gui2D {
         *///?}
     }
 
+    /**
+     * Clips what follows to the rectangle, given in the current (transformed) GUI coordinates. From 1.21.4 the game
+     * applies the pose to the scissor rectangle itself; before, it is transformed here the same way.
+     */
+    public static void scissor(GuiGraphics g, int x1, int y1, int x2, int y2) {
+        //? if >=1.21.4 {
+        g.enableScissor(x1, y1, x2, y2);
+        //?} else {
+        /*Matrix4f m = g.pose().last().pose();
+        org.joml.Vector3f a = m.transformPosition(x1, y1, 0.0F, new org.joml.Vector3f());
+        org.joml.Vector3f b = m.transformPosition(x2, y2, 0.0F, new org.joml.Vector3f());
+        g.enableScissor((int)Math.floor(Math.min(a.x, b.x)), (int)Math.floor(Math.min(a.y, b.y)),
+            (int)Math.floor(Math.max(a.x, b.x)), (int)Math.floor(Math.max(a.y, b.y)));
+        *///?}
+    }
+
     /** The GUI scale factor (an int from 1.21.6, a double before). */
     public static int guiScale() {
         //? if >=1.21.6 {

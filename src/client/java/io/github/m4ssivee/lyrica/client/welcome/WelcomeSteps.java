@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.welcome;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.core.play.MusicSearch;
 import com.mojang.blaze3d.platform.InputConstants.Key;
@@ -245,7 +246,7 @@ final class WelcomeSteps {
             float h = this.hoverAmount(mx, my, nowMs);
             Draw.rounded(g, this.bounds, 18.0F, -15394521);
             Rect pv = new Rect(this.bounds.x() + 2.0F, this.bounds.y() + 2.0F, this.bounds.w() - 4.0F, 150.0F);
-            g.enableScissor((int)pv.x(), (int)pv.y(), (int)pv.right(), (int)pv.bottom());
+            Gui2D.scissor(g, (int)pv.x(), (int)pv.y(), (int)pv.right(), (int)pv.bottom());
             this.preview(g, new Rect(pv.x(), pv.y(), pv.w(), pv.h() + 20.0F));
             g.disableScissor();
             Draw.ring(g, this.bounds, 18.0F, 2.0F, on ? -34235 : Theme.white(0.08F + 0.1F * h));

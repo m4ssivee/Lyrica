@@ -57,7 +57,7 @@ public class TextField extends Widget {
             float caretX = Draw.width(Fonts.Face.UI, text.substring(0, this.caret), 14.0F);
             this.scroll = Math.max(caretX - visible + 2.0F, Math.min(this.scroll, caretX));
             this.scroll = Math.max(0.0F, this.scroll);
-            g.enableScissor((int)Math.floor(left), (int)Math.floor(this.bounds.y()), (int)Math.ceil(left + visible), (int)Math.ceil(this.bounds.bottom()));
+            Gui2D.scissor(g, (int)Math.floor(left), (int)Math.floor(this.bounds.y()), (int)Math.ceil(left + visible), (int)Math.ceil(this.bounds.bottom()));
             Draw.text(g, Fonts.Face.UI, text, left - this.scroll, ty, 14.0F, -789256);
             g.disableScissor();
         }

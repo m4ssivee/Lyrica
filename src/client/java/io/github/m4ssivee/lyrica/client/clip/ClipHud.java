@@ -63,7 +63,7 @@ public final class ClipHud {
             return false;
         }
 
-        return (unavailable & bit) == 0;
+        return (unavailable & bit) == 0 && (bit == 2 || bit == 8 || HudCompat.hidingWorks());
     }
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
