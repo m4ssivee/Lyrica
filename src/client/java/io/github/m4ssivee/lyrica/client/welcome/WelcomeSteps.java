@@ -5,6 +5,7 @@ import io.github.m4ssivee.lyrica.core.play.MusicSearch;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import io.github.m4ssivee.lyrica.client.Keys;
 import io.github.m4ssivee.lyrica.client.Session;
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.studio.StudioDraw;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -23,7 +24,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 
@@ -92,7 +92,7 @@ final class WelcomeSteps {
         }
 
         for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
-            if (other != m && other.getCategory() != Category.DEBUG && other.same(m)) {
+            if (other != m && !Mc.debugKey(other) && other.same(m)) {
                 return I18n.get(other.getName());
             }
         }

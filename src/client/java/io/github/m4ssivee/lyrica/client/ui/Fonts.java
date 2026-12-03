@@ -18,8 +18,7 @@ import java.util.Map.Entry;
 import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
-import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
+import io.github.m4ssivee.lyrica.client.compat.FabricCompat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.ModMetadata;
@@ -91,11 +90,10 @@ public final class Fonts {
                 StandardCharsets.UTF_8
             );
             ModContainer mod = FabricLoader.getInstance().getModContainer("lyrica").orElseThrow();
-            boolean ok = ResourceLoader.registerBuiltinPack(
+            boolean ok = FabricCompat.registerAlwaysOnPack(
                 Identifier.fromNamespaceAndPath("lyrica", "custom_font"),
                 new Fonts.PackFolder(mod, packDir),
-                Component.literal("Lyrica: " + ttf.get().getFileName()),
-                PackActivationType.ALWAYS_ENABLED
+                Component.literal("Lyrica: " + ttf.get().getFileName())
             );
             if (ok) {
                 customName = ttf.get().getFileName().toString();

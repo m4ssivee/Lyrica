@@ -3,6 +3,7 @@ package io.github.m4ssivee.lyrica.client.compat;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import java.nio.file.Path;
@@ -54,6 +55,33 @@ public final class Mc {
         *///?} else {
         return Minecraft.getInstance().gameRenderer.getMainCamera();
         //?}
+    }
+
+    /** The camera's yaw in degrees ({@code Camera.yRot()} from 1.21.11, {@code getYRot()} before). */
+    public static float yaw(Camera camera) {
+        //? if >=1.21.11 {
+        return camera.yRot();
+        //?} else {
+        /*return camera.getYRot();
+        *///?}
+    }
+
+    /** The camera's pitch in degrees. */
+    public static float pitch(Camera camera) {
+        //? if >=1.21.11 {
+        return camera.xRot();
+        //?} else {
+        /*return camera.getXRot();
+        *///?}
+    }
+
+    /** Whether the key belongs to the debug (F3) category, which may share keys with others (1.21.11+ only). */
+    public static boolean debugKey(KeyMapping key) {
+        //? if >=1.21.11 {
+        return key.getCategory() == KeyMapping.Category.DEBUG;
+        //?} else {
+        /*return false;
+        *///?}
     }
 
     /** Opens a folder in the system file manager. */

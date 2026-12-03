@@ -25,6 +25,15 @@ base { archivesName = project.archives_base_name }
 stonecutter.replacements.regex(unobf) {
 	replace('\\bGuiGraphics\\b', 'GuiGraphicsExtractor', '\\bGuiGraphicsExtractor\\b', 'GuiGraphics')
 }
+// 1.21.11 renamed ResourceLocation to Identifier (same methods); older nodes get the old name back.
+stonecutter.replacements.regex(stonecutter.current.parsed < '1.21.11') {
+	replace('\\bIdentifier\\b', 'ResourceLocation', '\\bResourceLocation\\b', 'Identifier')
+}
+// 1.21.11 moved Util into net.minecraft.util.
+stonecutter.replacements.string(stonecutter.current.parsed < '1.21.11') {
+	replace('net.minecraft.util.Util;', 'net.minecraft.Util;')
+	replace('net.minecraft.util.Util.', 'net.minecraft.Util.')
+}
 // 26.1 moved the level render states into renderer.state.level.
 stonecutter.replacements.string(unobf) {
 	replace('renderer.state.CameraRenderState', 'renderer.state.level.CameraRenderState')

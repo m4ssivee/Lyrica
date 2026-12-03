@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 //? if >=26.3 {
 /*import com.mojang.renderpearl.api.textures.FilterMode;
-*///?} else {
+*///?} else if >=1.21.11 {
 import com.mojang.blaze3d.textures.FilterMode;
 //?}
 import io.github.m4ssivee.lyrica.core.Palette;
@@ -172,7 +172,12 @@ public final class CoverArt {
         Identifier id = Identifier.fromNamespaceAndPath("lyrica", "cover/" + this.counter++);
         DynamicTexture dynamic = new DynamicTexture(() -> "lyrica cover", image) {
             {
+                //? if >=1.21.11 {
                 this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+                //?} else {
+                /*this.setFilter(true, false);
+                this.setClamp(true);
+                *///?}
             }
         };
         this.release();

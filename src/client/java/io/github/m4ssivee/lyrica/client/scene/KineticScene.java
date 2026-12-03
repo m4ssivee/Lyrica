@@ -167,7 +167,7 @@ final class KineticScene implements SceneRenderer {
         this.index = v.lineIndex();
         this.startMs = v.lineStartMs();
         this.seed = LinePhase.seed(this.index, this.startMs);
-        this.spot = SkyProbe.get().place(cam.pos.x, cam.pos.y, cam.pos.z, main.yRot(), main.xRot(), look, ClipMode.minHeight(look.distance, look.heightBlocks));
+        this.spot = SkyProbe.get().place(cam.pos.x, cam.pos.y, cam.pos.z, Mc.yaw(main), Mc.pitch(main), look, ClipMode.minHeight(look.distance, look.heightBlocks));
         this.extras.wordTimed = v.wordTimed();
         this.extras.startMs = v.wordStartMs();
         this.extras.endMs = v.wordEndMs();

@@ -96,8 +96,8 @@ final class StageScene implements SceneRenderer, StageLines.Placer {
             this.eyeX = cam.pos.x;
             this.eyeY = cam.pos.y;
             this.eyeZ = cam.pos.z;
-            this.yaw = main.yRot();
-            this.pitch = main.xRot();
+            this.yaw = Mc.yaw(main);
+            this.pitch = Mc.pitch(main);
             this.look = look;
             this.height = ClipMode.minHeight(look.distance, look.heightBlocks);
             Object nowLevel = Minecraft.getInstance().level;

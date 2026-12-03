@@ -238,7 +238,7 @@ final class GraffitiScene implements SceneRenderer {
             if (this.trail != null && this.trail.fadingMs < 0L) {
                 WordReveal.update(this.trail.revealMs, liveIsCurrent ? v.fills() : null, nowMs);
                 if (liveIsCurrent) {
-                    this.placeStarted(v, look, nowMs, cam, main.yRot(), main.xRot(), mc);
+                    this.placeStarted(v, look, nowMs, cam, Mc.yaw(main), Mc.pitch(main), mc);
                 }
             }
 

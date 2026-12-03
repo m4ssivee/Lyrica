@@ -14,7 +14,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Font.DisplayMode;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -52,8 +51,8 @@ public final class ScanOverlay {
             double ez = cam.pos.z;
             double far = (double)(range + 8) * (range + 8);
             Camera main = Mc.mainCamera();
-            double yaw = Math.toRadians(main.yRot());
-            double pitch = Math.toRadians(main.xRot());
+            double yaw = Math.toRadians(Mc.yaw(main));
+            double pitch = Math.toRadians(Mc.pitch(main));
             this.lookX = -Math.sin(yaw) * Math.cos(pitch);
             this.lookY = -Math.sin(pitch);
             this.lookZ = Math.cos(yaw) * Math.cos(pitch);
@@ -81,7 +80,7 @@ public final class ScanOverlay {
             PoseStack pose = ctx.matrices();
             pose.pushPose();
             RenderCompat.rotate(pose, toWorld);
-            ctx.commandQueue().submitCustomGeometry(pose, RenderTypes.lines(), (last, out) -> {
+            ctx.commandQueue().submitCustomGeometry(pose, RenderCompat.lines(), (last, out) -> {
                 for (int i = 0; i < count; i++) {
                     for (int kx = 0; kx < 4; kx++) {
                         int a = i * 12 + kx * 3;
@@ -93,8 +92,8 @@ public final class ScanOverlay {
                         dx /= len;
                         dy /= len;
                         dz /= len;
-                        out.addVertex(last, pts[a], pts[a + 1], pts[a + 2]).setColor(cols[i]).setNormal(last, dx, dy, dz).setLineWidth(2.5F);
-                        out.addVertex(last, pts[b], pts[b + 1], pts[b + 2]).setColor(cols[i]).setNormal(last, dx, dy, dz).setLineWidth(2.5F);
+                        RenderCompat.lineWidth(out.addVertex(last, pts[a], pts[a + 1], pts[a + 2]).setColor(cols[i]).setNormal(last, dx, dy, dz), 2.5F);
+                        RenderCompat.lineWidth(out.addVertex(last, pts[b], pts[b + 1], pts[b + 2]).setColor(cols[i]).setNormal(last, dx, dy, dz), 2.5F);
                     }
                 }
             });

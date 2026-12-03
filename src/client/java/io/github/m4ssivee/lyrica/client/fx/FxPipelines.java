@@ -39,9 +39,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.RenderPipelines;
+//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?} else {
+/*import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+*///?}
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -155,7 +160,11 @@ final class FxPipelines {
 
     static RenderType of(Identifier texture, boolean onWall) {
         if (broken) {
+            //? if >=1.21.11 {
             return onWall ? RenderTypes.textPolygonOffset(texture) : RenderTypes.textSeeThrough(texture);
+            //?} else {
+            /*return onWall ? RenderType.textPolygonOffset(texture) : RenderType.textSeeThrough(texture);
+            *///?}
         }
 
         boolean add = additive(texture, onWall);
@@ -163,10 +172,17 @@ final class FxPipelines {
         RenderType t = m.get(texture);
         if (t == null) {
             try {
-                t = RenderType.create(
-                    "lyrica_fx_" + (add ? "add_" : (onWall ? "wall_" : "see_")) + texture.getPath(),
-                    RenderSetup.builder(add ? ON_WALL_ADD : (onWall ? ON_WALL : SEE_THROUGH)).withTexture("Sampler0", texture).createRenderSetup()
-                );
+                String name = "lyrica_fx_" + (add ? "add_" : (onWall ? "wall_" : "see_")) + texture.getPath();
+                RenderPipeline pipeline = add ? ON_WALL_ADD : (onWall ? ON_WALL : SEE_THROUGH);
+                //? if >=1.21.11 {
+                t = RenderType.create(name, RenderSetup.builder(pipeline).withTexture("Sampler0", texture).createRenderSetup());
+                //?} else if >=1.21.6 {
+                /*t = RenderType.create(name, 1536, pipeline,
+                    RenderType.CompositeState.builder().setTextureState(new RenderStateShard.TextureStateShard(texture, false)).createCompositeState(false));
+                *///?} else {
+                /*t = RenderType.create(name, 1536, pipeline, RenderType.CompositeState.builder()
+                    .setTextureState(new RenderStateShard.TextureStateShard(texture, net.minecraft.util.TriState.DEFAULT, false)).createCompositeState(false));
+                *///?}
             } catch (Throwable e) {
                 fail(e);
                 return of(texture, onWall);

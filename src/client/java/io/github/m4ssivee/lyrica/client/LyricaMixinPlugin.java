@@ -18,6 +18,12 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  */
 public final class LyricaMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOG = LoggerFactory.getLogger("lyrica");
+    /** Only 1.21.9 needs the world render mixin (its Fabric API has no world render event). */
+    //? if =1.21.9 {
+    /*private static final boolean WORLD_HOOK = true;
+    *///?} else {
+    private static final boolean WORLD_HOOK = false;
+    //?}
     private static volatile boolean handHooked;
     private static volatile boolean nameTagHooked;
 
@@ -48,6 +54,12 @@ public final class LyricaMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".NameTagMixin")) {
             nameTagHooked = calls(targetClass, "lyrica$hideName");
             report("name tags", nameTagHooked, targetClassName);
+        } else if (mixinClassName.endsWith(".WorldHookMixin")) {
+            if (calls(targetClass, "lyrica$afterEntities")) {
+                LOG.info("Lyrica: world render hook attached ({})", targetClassName);
+            } else {
+                LOG.warn("Lyrica: the world render hook found nothing to attach to in {}; lyrics in the world are off on this version", targetClassName);
+            }
         } else if (mixinClassName.endsWith(".HandMixin")) {
             handHooked = calls(targetClass, "lyrica$hideHand");
             report("hand", handHooked, targetClassName);
@@ -73,6 +85,10 @@ public final class LyricaMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".WorldHookMixin")) {
+            return WORLD_HOOK;
+        }
+
         return true;
     }
 
