@@ -1,0 +1,13 @@
+Modrinth
+  Categories: decoration, utility
+  Environment: client-side only
+  Loader: Fabric
+  Game versions: 1.21 - 1.21.11, 26.1 - 26.3
+  Dependency: Fabric API (required)
+  Tags: lyrics, music, spotify, apple-music, hud, text, 3d-text, visual-effects, tiktok, clips, client, fabric, synced-lyrics, karaoke, pvp
+
+CurseForge
+  Categories: Fabric, Client Only, Miscellaneous, Cosmetic, Utility & QoL, Audio (if available)
+  Game versions: 1.21 - 1.21.11, 26.1 - 26.3
+  Required dependency: Fabric API
+  Tags: lyrics, music, spotify, hud, karaoke, clip mode, client-side
