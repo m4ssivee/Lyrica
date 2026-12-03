@@ -40,7 +40,7 @@ final class PulseHud {
             }
 
             Gui2D.scale(g, depth / 64.0F, length / 16.0F);
-            g.blit(Gui2D.TEXTURED, IconDraw.EDGE, 0, 0, 0.0F, 0.0F, 64, 16, 64, 16, argb);
+            Gui2D.blit(g, IconDraw.EDGE, 0, 0, 0.0F, 0.0F, 64, 16, 64, 16, argb);
             Gui2D.pop(g);
         }
     }
@@ -53,7 +53,7 @@ final class PulseHud {
         }
 
         Gui2D.scale(g, depth / 64.0F, depth / 64.0F);
-        g.blit(Gui2D.TEXTURED, IconDraw.CORNER, 0, 0, 0.0F, 0.0F, 64, 64, 64, 64, argb);
+        Gui2D.blit(g, IconDraw.CORNER, 0, 0, 0.0F, 0.0F, 64, 64, 64, 64, argb);
         Gui2D.pop(g);
     }
 }

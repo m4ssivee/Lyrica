@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 //? if >=26.3 {
@@ -165,7 +166,7 @@ public final class CoverArt {
 
         for (int y = 0; y < 128; y++) {
             for (int x = 0; x < 128; x++) {
-                image.setPixel(x, y, d.pixels()[y * 128 + x]);
+                Mc.setPixel(image, x, y, d.pixels()[y * 128 + x]);
             }
         }
 

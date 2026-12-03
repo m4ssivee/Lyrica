@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.surface;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.core.surface.FaceGrids;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -22,6 +23,6 @@ final class BlockKind {
         boolean outlineEmpty = state.getShape(level, pos).isEmpty();
         boolean collisionEmpty = state.getCollisionShape(level, pos).isEmpty();
         boolean fullCube = !collisionEmpty && state.getRenderShape() == RenderShape.MODEL && state.isCollisionShapeFullBlock(level, pos);
-        return FaceGrids.classify(collisionEmpty, outlineEmpty, fluid, fullCube, fullCube && state.isSolidRender(), skipSeeThrough);
+        return FaceGrids.classify(collisionEmpty, outlineEmpty, fluid, fullCube, fullCube && Mc.solidRender(state, level, pos), skipSeeThrough);
     }
 }

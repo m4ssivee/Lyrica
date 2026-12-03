@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 //? if >=26.3 {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -11,10 +12,12 @@ import net.minecraft.client.renderer.RenderPipelines;
 *///?} else if >=1.21.6 {
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.RenderPipelines;
-//?} else {
+//?} else if >=1.21.2 {
 /*import java.util.function.Function;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
+*///?} else {
+/*import com.mojang.blaze3d.systems.RenderSystem;
 import org.joml.Matrix4f;
 *///?}
 
@@ -25,14 +28,38 @@ import org.joml.Matrix4f;
  */
 @Environment(EnvType.CLIENT)
 public final class Gui2D {
-    /** First argument of {@code GuiGraphics.blit} for plain translucent textured quads. */
+    /** First argument of {@code GuiGraphics.blit} for plain translucent textured quads (from 1.21.2). */
     //? if >=1.21.6 {
-    public static final RenderPipeline TEXTURED = RenderPipelines.GUI_TEXTURED;
-    //?} else {
-    /*public static final Function<Identifier, RenderType> TEXTURED = RenderType::guiTextured;
+    private static final RenderPipeline TEXTURED = RenderPipelines.GUI_TEXTURED;
+    //?} else if >=1.21.2 {
+    /*private static final Function<Identifier, RenderType> TEXTURED = RenderType::guiTextured;
     *///?}
 
     private Gui2D() {
+    }
+
+    /** Draws the texture region (u, v, w, h) of a texW x texH texture at (x, y), tinted with {@code argb}. */
+    public static void blit(GuiGraphics g, Identifier texture, int x, int y, float u, float v, int w, int h, int texW, int texH, int argb) {
+        blit(g, texture, x, y, u, v, w, h, w, h, texW, texH, argb);
+    }
+
+    /**
+     * Draws the texture region (u, v, regionW, regionH) stretched to w x h at (x, y), tinted with {@code argb}. Before
+     * 1.21.2 blit has no colour and no render type: the tint is the shader colour, with blending switched on around it.
+     */
+    public static void blit(
+        GuiGraphics g, Identifier texture, int x, int y, float u, float v, int w, int h, int regionW, int regionH, int texW, int texH, int argb
+    ) {
+        //? if >=1.21.2 {
+        g.blit(TEXTURED, texture, x, y, u, v, w, h, regionW, regionH, texW, texH, argb);
+        //?} else {
+        /*g.setColor((argb >> 16 & 255) / 255.0F, (argb >> 8 & 255) / 255.0F, (argb & 255) / 255.0F, (argb >>> 24) / 255.0F);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blit(texture, x, y, w, h, u, v, regionW, regionH, texW, texH);
+        RenderSystem.disableBlend();
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        *///?}
     }
 
     public static void push(GuiGraphics g) {
@@ -99,9 +126,15 @@ public final class Gui2D {
     public static void blurBehind(GuiGraphics g) {
         //? if >=1.21.6 {
         g.blurBeforeThisStratum();
-        //?} else {
+        //?} else if >=1.21.2 {
         /*g.flush();
         Minecraft.getInstance().gameRenderer.processBlurEffect();
+        *///?} else {
+        /*// As 1.21.1's Screen.renderBlurredBackground: the blur pass takes the partial tick and leaves its own target bound.
+        g.flush();
+        Minecraft mc = Minecraft.getInstance();
+        mc.gameRenderer.processBlurEffect(mc.getTimer().getGameTimeDeltaPartialTick(true));
+        mc.getMainRenderTarget().bindWrite(false);
         *///?}
     }
 

@@ -113,6 +113,44 @@ public final class Mc {
         *///?}
     }
 
+    /** Lowest block y of the level ({@code getMinY} from 1.21.2, {@code getMinBuildHeight} before). */
+    public static int minY(net.minecraft.world.level.LevelHeightAccessor level) {
+        //? if >=1.21.2 {
+        return level.getMinY();
+        //?} else {
+        /*return level.getMinBuildHeight();
+        *///?}
+    }
+
+    /** Highest block y of the level, inclusive ({@code getMaxBuildHeight} before 1.21.2 is exclusive). */
+    public static int maxY(net.minecraft.world.level.LevelHeightAccessor level) {
+        //? if >=1.21.2 {
+        return level.getMaxY();
+        //?} else {
+        /*return level.getMaxBuildHeight() - 1;
+        *///?}
+    }
+
+    /** Whether the block state is an opaque full cube for rendering (took the level and position before 1.21.2). */
+    public static boolean solidRender(
+        net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos
+    ) {
+        //? if >=1.21.2 {
+        return state.isSolidRender();
+        //?} else {
+        /*return state.isSolidRender(level, pos);
+        *///?}
+    }
+
+    /** Sets an ARGB pixel ({@code setPixel} from 1.21.2; before, {@code setPixelRGBA} takes ABGR). */
+    public static void setPixel(com.mojang.blaze3d.platform.NativeImage image, int x, int y, int argb) {
+        //? if >=1.21.2 {
+        image.setPixel(x, y, argb);
+        //?} else {
+        /*image.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb >> 16 & 0xFF) | (argb & 0xFF) << 16);
+        *///?}
+    }
+
     /** Opens a folder in the system file manager. */
     public static void openPath(Path dir) {
         //? if >=26.3 {

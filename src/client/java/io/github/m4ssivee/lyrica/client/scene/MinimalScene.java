@@ -172,7 +172,7 @@ final class MinimalScene implements SceneRenderer {
             Gui2D.push(g);
             Gui2D.translate(g, cover.x(), cover.y());
             Gui2D.scale(g, cover.w() / 128.0F, cover.h() / 128.0F);
-            g.blit(Gui2D.TEXTURED, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
+            Gui2D.blit(g, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
             Gui2D.pop(g);
         }
     }

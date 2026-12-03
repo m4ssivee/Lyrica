@@ -76,7 +76,7 @@ final class NowPlayingCard extends Panel {
             Gui2D.push(g);
             Gui2D.translate(g, this.cover.x(), this.cover.y());
             Gui2D.scale(g, 0.8125F, 0.8125F);
-            g.blit(Gui2D.TEXTURED, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
+            Gui2D.blit(g, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
             Gui2D.pop(g);
         }
     }

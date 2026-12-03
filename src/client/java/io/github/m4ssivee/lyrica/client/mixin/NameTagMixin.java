@@ -30,12 +30,21 @@ abstract class NameTagMixin {
         ),
         cancellable = true
     )
-    //?} else {
+    //?} else if >=1.21.2 {
     /*@Inject(
         method = "render",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;renderNameTag(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+        ),
+        cancellable = true
+    )
+    *///?} else {
+    /*@Inject(
+        method = "render",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;renderNameTag(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V"
         ),
         cancellable = true
     )

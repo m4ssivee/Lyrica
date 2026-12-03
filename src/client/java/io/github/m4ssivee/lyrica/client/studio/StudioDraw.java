@@ -37,7 +37,7 @@ public final class StudioDraw {
         Gui2D.push(g);
         Gui2D.translate(g, x, y);
         Gui2D.scale(g, size / icon.texels, size / icon.texels);
-        g.blit(Gui2D.TEXTURED, icon.texture, 0, 0, 0.0F, 0.0F, icon.texels, icon.texels, icon.texels, icon.texels, argb);
+        Gui2D.blit(g, icon.texture, 0, 0, 0.0F, 0.0F, icon.texels, icon.texels, icon.texels, icon.texels, argb);
         Gui2D.pop(g);
     }
 

@@ -101,7 +101,7 @@ public final class EffectsPage implements Page {
             Gui2D.push(g);
             Gui2D.translate(g, this.startX, this.bounds.centerY() - 9.0F);
             Gui2D.scale(g, 0.5625F, 0.5625F);
-            g.blit(Gui2D.TEXTURED, this.icon, 0, 0, 0.0F, 0.0F, 32, 32, 32, 32, Theme.mix(Theme.white(0.55F), -19569, t));
+            Gui2D.blit(g, this.icon, 0, 0, 0.0F, 0.0F, 32, 32, 32, 32, Theme.mix(Theme.white(0.55F), -19569, t));
             Gui2D.pop(g);
             Draw.text(g, Fonts.Face.UI_BOLD, this.name, this.startX + 18.0F + 8.0F, this.bounds.centerY() - 6.25F, 12.5F, text);
         }

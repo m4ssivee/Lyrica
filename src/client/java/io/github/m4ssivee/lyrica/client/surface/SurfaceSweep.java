@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.surface;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.core.settings.Look;
 import io.github.m4ssivee.lyrica.core.surface.Canvas;
 import io.github.m4ssivee.lyrica.core.surface.CanvasFinder;
@@ -109,10 +110,10 @@ final class SurfaceSweep {
             int y = this.plan.y(i);
             int z = this.plan.z(i);
             this.colors[i] = 0;
-            if (y < lvl.getMinY() || !this.loaded(lvl, x >> 4, z >> 4)) {
+            if (y < Mc.minY(lvl) || !this.loaded(lvl, x >> 4, z >> 4)) {
                 this.kinds[i] = 2;
                 this.plan.visited(false);
-            } else if (y <= lvl.getMaxY() && !this.chunk.getSection(lvl.getSectionIndex(y)).hasOnlyAir()) {
+            } else if (y <= Mc.maxY(lvl) && !this.chunk.getSection(lvl.getSectionIndex(y)).hasOnlyAir()) {
                 BlockState state = this.chunk.getBlockState(this.pos.set(x, y, z));
                 this.kinds[i] = BlockKind.of(lvl, this.pos, state, this.skipSeeThrough);
                 if (this.kinds[i] == 1) {

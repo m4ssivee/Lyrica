@@ -216,8 +216,8 @@ public final class Draw {
                     int left = pick(col, 0, x1, x2);
                     int right = pick(col, x1, x2, x3);
                     if ((cols & 1 << col) != 0 && right > left) {
-                        g.blit(
-                            Gui2D.TEXTURED,
+                        Gui2D.blit(
+                            g,
                             s.texture(),
                             left,
                             top,

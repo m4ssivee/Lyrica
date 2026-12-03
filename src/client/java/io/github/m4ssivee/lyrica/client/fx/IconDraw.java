@@ -111,7 +111,7 @@ final class IconDraw {
             }
 
             Gui2D.scale(g, w / 256.0F, h / 256.0F);
-            g.blit(Gui2D.TEXTURED, texture, -128, -128, 0.0F, 0.0F, 256, 256, 256, 256, argb);
+            Gui2D.blit(g, texture, -128, -128, 0.0F, 0.0F, 256, 256, 256, 256, argb);
             Gui2D.pop(g);
         }
     }
