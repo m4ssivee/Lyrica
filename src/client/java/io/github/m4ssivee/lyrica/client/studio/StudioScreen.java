@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -190,8 +191,7 @@ public final class StudioScreen extends InputScreen {
 
         if (!this.hidden()) {
             long now = Util.getMillis();
-            Minecraft mc = Minecraft.getInstance();
-            double[] m = this.design(mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow()));
+            double[] m = this.design(Mc.mouseX(), Mc.mouseY());
             Gui2D.push(g);
             Gui2D.translate(g, this.fit.offsetX(), this.fit.offsetY());
             Gui2D.scale(g, this.fit.scale(), this.fit.scale());

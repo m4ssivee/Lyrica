@@ -23,7 +23,6 @@ import java.util.Locale;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -176,9 +175,8 @@ public final class WelcomeScreen extends InputScreen {
 
         if (this.width > 0 && this.height > 0 && !(this.fit.scale() <= 0.0F)) {
             long now = Util.getMillis();
-            Minecraft mc = Minecraft.getInstance();
-            double mx = this.fit.toDesignX(mc.mouseHandler.getScaledXPos(mc.getWindow()));
-            double my = this.fit.toDesignY(mc.mouseHandler.getScaledYPos(mc.getWindow()));
+            double mx = this.fit.toDesignX(Mc.mouseX());
+            double my = this.fit.toDesignY(Mc.mouseY());
             Gui2D.push(g);
             Gui2D.translate(g, this.fit.offsetX(), this.fit.offsetY());
             Gui2D.scale(g, this.fit.scale(), this.fit.scale());

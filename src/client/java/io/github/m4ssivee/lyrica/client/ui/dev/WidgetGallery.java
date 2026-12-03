@@ -27,7 +27,6 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import io.github.m4ssivee.lyrica.client.compat.FabricCompat;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -197,8 +196,7 @@ public final class WidgetGallery extends InputScreen {
     //?}
         this.backgroundBeforeRender(g, mouseX, mouseY, delta);
         long now = Util.getMillis();
-        Minecraft mc = Minecraft.getInstance();
-        double[] m = this.design(mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow()));
+        double[] m = this.design(Mc.mouseX(), Mc.mouseY());
         Gui2D.push(g);
         Gui2D.translate(g, this.fit.offsetX(), this.fit.offsetY());
         Gui2D.scale(g, this.fit.scale(), this.fit.scale());

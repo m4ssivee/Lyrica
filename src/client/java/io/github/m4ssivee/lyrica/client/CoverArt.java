@@ -170,13 +170,23 @@ public final class CoverArt {
         }
 
         Identifier id = Identifier.fromNamespaceAndPath("lyrica", "cover/" + this.counter++);
+        //? if >=1.21.5 {
         DynamicTexture dynamic = new DynamicTexture(() -> "lyrica cover", image) {
+        //?} else {
+        /*DynamicTexture dynamic = new DynamicTexture(image) {
+        *///?}
             {
                 //? if >=1.21.11 {
                 this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-                //?} else {
+                //?} else if >=1.21.4 {
                 /*this.setFilter(true, false);
                 this.setClamp(true);
+                *///?} else {
+                /*// No setClamp before 1.21.4: the texture was just uploaded and bound on the render thread.
+                this.setFilter(true, false);
+                this.bind();
+                com.mojang.blaze3d.platform.GlStateManager._texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+                com.mojang.blaze3d.platform.GlStateManager._texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
                 *///?}
             }
         };

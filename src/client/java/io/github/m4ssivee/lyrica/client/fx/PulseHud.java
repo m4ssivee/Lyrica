@@ -4,7 +4,6 @@ import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
 
 @Environment(EnvType.CLIENT)
 final class PulseHud {

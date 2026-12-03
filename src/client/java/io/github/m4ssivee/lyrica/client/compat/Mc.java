@@ -93,6 +93,26 @@ public final class Mc {
         *///?}
     }
 
+    /** Mouse x in GUI-scaled coordinates ({@code MouseHandler.getScaledXPos} from 1.21.5). */
+    public static double mouseX() {
+        Minecraft mc = Minecraft.getInstance();
+        //? if >=1.21.5 {
+        return mc.mouseHandler.getScaledXPos(mc.getWindow());
+        //?} else {
+        /*return mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
+        *///?}
+    }
+
+    /** Mouse y in GUI-scaled coordinates. */
+    public static double mouseY() {
+        Minecraft mc = Minecraft.getInstance();
+        //? if >=1.21.5 {
+        return mc.mouseHandler.getScaledYPos(mc.getWindow());
+        //?} else {
+        /*return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
+        *///?}
+    }
+
     /** Opens a folder in the system file manager. */
     public static void openPath(Path dir) {
         //? if >=26.3 {

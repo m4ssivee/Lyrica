@@ -44,8 +44,10 @@ public final class RenderCompat {
     public static void rotate(PoseStack pose, Quaternionfc q) {
         //? if >=26.3 {
         /*pose.rotate(q);
-        *///?} else {
+        *///?} else if >=1.21.5 {
         pose.mulPose(q);
-        //?}
+        //?} else {
+        /*pose.mulPose(new org.joml.Quaternionf(q));
+        *///?}
     }
 }

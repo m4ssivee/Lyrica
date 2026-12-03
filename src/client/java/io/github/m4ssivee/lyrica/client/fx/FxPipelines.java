@@ -28,17 +28,21 @@ import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.util.Optional;
-*///?} else {
+*///?} else if >=1.21.5 {
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-//?}
+//?} else {
+/*import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+*///?}
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
+//? if >=1.21.5 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 //? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -54,9 +58,13 @@ import org.slf4j.LoggerFactory;
 @Environment(EnvType.CLIENT)
 final class FxPipelines {
     private static final Logger LOGGER = LoggerFactory.getLogger("lyrica");
+    //? if >=1.21.5 {
     private static final RenderPipeline SEE_THROUGH;
     private static final RenderPipeline ON_WALL;
     private static final RenderPipeline ON_WALL_ADD;
+    //?}
+    /** Whether the additive wall effect can be drawn (its pipeline was registered). */
+    private static final boolean ADD_READY;
     private static final Map<Identifier, RenderType> WALL_ADD = new HashMap<>();
     private static final Map<Identifier, RenderType> SEE = new HashMap<>();
     private static final Map<Identifier, RenderType> WALL = new HashMap<>();
@@ -76,7 +84,7 @@ final class FxPipelines {
 
     /** Glow textures are added to the wall's light (alpha-weighted additive), not blended over it. */
     private static boolean additive(Identifier texture, boolean onWall) {
-        return onWall && ON_WALL_ADD != null && texture.getPath().startsWith("textures/fx/glow");
+        return onWall && ADD_READY && texture.getPath().startsWith("textures/fx/glow");
     }
 
     // The pipelines: translucent textured quads (position_tex_color), no culling, no depth writes.
@@ -121,7 +129,7 @@ final class FxPipelines {
             .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -10.0F));
         return (add ? b.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)) : b).build();
     }
-    *///?} else {
+    *///?} else if >=1.21.5 {
     private static Builder base(String name) {
         // 1.21.5 declares the matrices and the colour modulator in one snippet (as its own GUI_TEXTURED_SNIPPET does).
         //? if >=1.21.6 {
@@ -148,6 +156,43 @@ final class FxPipelines {
         return (add ? b.withBlend(BlendFunction.LIGHTNING) : b).withDepthBias(-1.0F, -10.0F).build();
     }
     //?}
+
+    //? if <1.21.5 {
+    /*// Before 1.21.5 there are no render pipelines: the same states as a RenderType composite state, with the game's
+    // own position_tex_color shader (a CoreShaders program from 1.21.2, a ShaderInstance supplier before). The wall
+    // layering is the game's polygon offset (-1, -10), the same bias as the pipelines above.
+    private static RenderType create(String name, Identifier texture, boolean onWall, boolean add) {
+        RenderType.CompositeState.CompositeStateBuilder b = RenderType.CompositeState.builder()
+            .setShaderState(shader())
+            .setTextureState(texture(texture))
+            .setTransparencyState(add ? RenderStateShard.LIGHTNING_TRANSPARENCY : RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setCullState(RenderStateShard.NO_CULL)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .setDepthTestState(onWall ? RenderStateShard.LEQUAL_DEPTH_TEST : RenderStateShard.NO_DEPTH_TEST);
+        if (onWall) {
+            b.setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING);
+        }
+
+        return RenderType.create(name, DefaultVertexFormat.POSITION_TEX_COLOR, Mode.QUADS, 1536, false, true, b.createCompositeState(false));
+    }
+    *///?}
+    //? if >=1.21.2 && <1.21.5 {
+    /*private static RenderStateShard.ShaderStateShard shader() {
+        return RenderStateShard.POSITION_TEXTURE_COLOR_SHADER;
+    }
+
+    private static RenderStateShard.TextureStateShard texture(Identifier texture) {
+        return new RenderStateShard.TextureStateShard(texture, net.minecraft.util.TriState.DEFAULT, false);
+    }
+    *///?} else if <1.21.2 {
+    /*private static RenderStateShard.ShaderStateShard shader() {
+        return new RenderStateShard.ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader);
+    }
+
+    private static RenderStateShard.TextureStateShard texture(Identifier texture) {
+        return new RenderStateShard.TextureStateShard(texture, false, false);
+    }
+    *///?}
 
     static void init() {
     }
@@ -178,15 +223,19 @@ final class FxPipelines {
         if (t == null) {
             try {
                 String name = "lyrica_fx_" + (add ? "add_" : (onWall ? "wall_" : "see_")) + texture.getPath();
+                //? if >=1.21.5 {
                 RenderPipeline pipeline = add ? ON_WALL_ADD : (onWall ? ON_WALL : SEE_THROUGH);
+                //?}
                 //? if >=1.21.11 {
                 t = RenderType.create(name, RenderSetup.builder(pipeline).withTexture("Sampler0", texture).createRenderSetup());
                 //?} else if >=1.21.6 {
                 /*t = RenderType.create(name, 1536, pipeline,
                     RenderType.CompositeState.builder().setTextureState(new RenderStateShard.TextureStateShard(texture, false)).createCompositeState(false));
-                *///?} else {
+                *///?} else if >=1.21.5 {
                 /*t = RenderType.create(name, 1536, pipeline, RenderType.CompositeState.builder()
                     .setTextureState(new RenderStateShard.TextureStateShard(texture, net.minecraft.util.TriState.DEFAULT, false)).createCompositeState(false));
+                *///?} else {
+                /*t = create(name, texture, onWall, add);
                 *///?}
             } catch (Throwable e) {
                 fail(e);
@@ -200,13 +249,16 @@ final class FxPipelines {
     }
 
     static {
+        //? if >=1.21.5 {
         RenderPipeline see = null;
         RenderPipeline wall = null;
         RenderPipeline wallAdd = null;
+        //?}
         if (irisLoaded()) {
             broken = true;
             LOGGER.info("Lyrica effects: a shader mod (Iris) is loaded, using the game's text render types");
         } else {
+            //? if >=1.21.5 {
             try {
                 see = RenderPipelines.register(seeThrough());
                 wall = RenderPipelines.register(onWall(false));
@@ -214,10 +266,17 @@ final class FxPipelines {
             } catch (Throwable t) {
                 fail(t);
             }
+            //?}
         }
 
+        //? if >=1.21.5 {
         SEE_THROUGH = see;
         ON_WALL = wall;
         ON_WALL_ADD = wallAdd;
+        ADD_READY = wallAdd != null;
+        //?} else {
+        /*// Render types are made on first use (see create); a failure there switches to the game's text types.
+        ADD_READY = true;
+        *///?}
     }
 }
