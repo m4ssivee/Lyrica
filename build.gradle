@@ -1,16 +1,29 @@
-plugins {
-	id 'fabric-loom' version "${loom_version}"
-}
+// Shared build script for every Stonecutter node (versions/<mc>/). Groovy so the Loom plugin id can be chosen per
+// node: obfuscated 1.21.x -> remap Loom + Mojang mappings; unobfuscated 26.x -> no-remap Loom, no mappings.
 
-version = project.mod_version
-group = project.maven_group
-
-base {
-	archivesName = project.archives_base_name
-}
-
+// Sandbox-only: the Maven Central mirror behind this proxy is partial (missing parent POMs / jars), Mojang's library
+// repo has every jar the version JSON lists, so query it first, artifact-only. Harmless on a normal network.
 repositories {
-	mavenCentral()
+	maven {
+		name = 'MojangLibrariesFirst'
+		url = 'https://libraries.minecraft.net/'
+		metadataSources { artifact() }
+	}
+}
+
+def mc = stonecutter.current.version
+boolean unobf = stonecutter.current.parsed >= '26.1'
+apply plugin: unobf ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+
+int javaVer = (project.java_version as String).toInteger()
+version = "${project.mod_version}+${mc}"
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+// 26.1 renamed GuiGraphics to GuiGraphicsExtractor with the same drawing methods; every widget takes one, so the
+// type name is swapped here instead of with a conditional comment in ~50 files.
+stonecutter.replacements.regex(unobf) {
+	replace('\\bGuiGraphics\\b', 'GuiGraphicsExtractor', '\\bGuiGraphicsExtractor\\b', 'GuiGraphics')
 }
 
 loom {
@@ -37,10 +50,16 @@ loom {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	minecraft "com.mojang:minecraft:${mc}"
+	if (unobf) {
+		// 26.x ships with Mojang names: no `mappings` line, mods are plain `implementation`.
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	} else {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	}
 
 	// Gson ships with Minecraft; declared for the Minecraft-independent core and its tests.
 	implementation 'com.google.code.gson:gson:2.13.2'
@@ -50,26 +69,23 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-processResources {
-	inputs.property "version", "${project.version}+${project.minecraft_version}"
-	filesMatching("fabric.mod.json") {
-		expand "version": "${project.version}+${project.minecraft_version}"
-	}
+java {
+	withSourcesJar()
+	toolchain.languageVersion = JavaLanguageVersion.of(javaVer)
+	sourceCompatibility = JavaVersion.toVersion(javaVer)
+	targetCompatibility = JavaVersion.toVersion(javaVer)
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
-	it.options.encoding = 'UTF-8'
+	options.release = javaVer
+	options.encoding = 'UTF-8'
 }
 
-java {
-	withSourcesJar()
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
-}
-
-tasks.withType(AbstractArchiveTask).configureEach {
-	archiveVersion = "${project.version}+${project.minecraft_version}"
+// main has fabric.mod.json, client has the mixin config: expand both per node.
+tasks.matching { it.name in ['processResources', 'processClientResources'] }.configureEach {
+	def props = [version: project.version, mc: mc, java: javaVer, loader_min: project.loader_min]
+	inputs.properties props
+	filesMatching(['fabric.mod.json', '*.mixins.json']) { expand props }
 }
 
 test {
