@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.compat.Input;
@@ -174,6 +175,7 @@ public final class StudioScreen extends InputScreen {
     *///?} else {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
     //?}
+        this.backgroundBeforeRender(g, mouseX, mouseY, delta);
         if (this.pending != null) {
             this.page = this.pending;
             this.pending = null;
@@ -190,13 +192,13 @@ public final class StudioScreen extends InputScreen {
             long now = Util.getMillis();
             Minecraft mc = Minecraft.getInstance();
             double[] m = this.design(mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow()));
-            g.pose().pushMatrix();
-            g.pose().translate(this.fit.offsetX(), this.fit.offsetY());
-            g.pose().scale(this.fit.scale(), this.fit.scale());
+            Gui2D.push(g);
+            Gui2D.translate(g, this.fit.offsetX(), this.fit.offsetY());
+            Gui2D.scale(g, this.fit.scale(), this.fit.scale());
             this.root.render(g, m[0], m[1], now);
             this.tooltip.update(this.root.childAt(m[0], m[1]), now);
             this.tooltip.render(g, now);
-            g.pose().popMatrix();
+            Gui2D.pop(g);
         }
     }
 

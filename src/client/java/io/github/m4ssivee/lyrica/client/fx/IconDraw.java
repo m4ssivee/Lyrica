@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.fx;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
@@ -104,15 +105,15 @@ final class IconDraw {
 
     static void hud(GuiGraphics g, Identifier texture, float cx, float cy, float w, float h, float tiltDeg, int argb) {
         if (argb >>> 24 >= 2 && !(w <= 0.0F) && !(h <= 0.0F)) {
-            g.pose().pushMatrix();
-            g.pose().translate(cx, cy);
+            Gui2D.push(g);
+            Gui2D.translate(g, cx, cy);
             if (tiltDeg != 0.0F) {
-                g.pose().rotate((float)Math.toRadians(-tiltDeg));
+                Gui2D.rotate(g, (float)Math.toRadians(-tiltDeg));
             }
 
-            g.pose().scale(w / 256.0F, h / 256.0F);
-            g.blit(RenderPipelines.GUI_TEXTURED, texture, -128, -128, 0.0F, 0.0F, 256, 256, 256, 256, argb);
-            g.pose().popMatrix();
+            Gui2D.scale(g, w / 256.0F, h / 256.0F);
+            g.blit(Gui2D.TEXTURED, texture, -128, -128, 0.0F, 0.0F, 256, 256, 256, 256, argb);
+            Gui2D.pop(g);
         }
     }
 

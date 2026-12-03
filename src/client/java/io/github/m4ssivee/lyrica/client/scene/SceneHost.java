@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.Window;
 import io.github.m4ssivee.lyrica.client.Guard;
@@ -175,7 +176,7 @@ public final class SceneHost {
                     FightDraw.begin(a, st.clearSpace, w.getGuiScaledWidth(), w.getGuiScaledHeight());
                     if (cam.orientation != null) {
                         double fov = Math.toRadians(mc.options.fov().get().intValue());
-                        FightDraw.camera(cam.orientation, (float)(w.getHeight() / (2.0 * Math.tan(fov / 2.0))), w.getGuiScale());
+                        FightDraw.camera(cam.orientation, (float)(w.getHeight() / (2.0 * Math.tan(fov / 2.0))), Gui2D.guiScale());
                     }
 
                     try {
@@ -221,10 +222,10 @@ public final class SceneHost {
                     float a = sceneAlpha(style, b);
                     if (a > 0.004F) {
                         float k = style == FightStyle.FADED ? 1.0F - 0.3F * b : 1.0F;
-                        g.pose().pushMatrix();
-                        g.pose().translate(g.guiWidth() / 2.0F, g.guiHeight() / 2.0F);
-                        g.pose().scale(k, k);
-                        g.pose().translate(-g.guiWidth() / 2.0F, -g.guiHeight() / 2.0F);
+                        Gui2D.push(g);
+                        Gui2D.translate(g, g.guiWidth() / 2.0F, g.guiHeight() / 2.0F);
+                        Gui2D.scale(g, k, k);
+                        Gui2D.translate(g, -g.guiWidth() / 2.0F, -g.guiHeight() / 2.0F);
                         FightDraw.begin(a, st.clearSpace, g.guiWidth(), g.guiHeight());
 
                         try {
@@ -235,7 +236,7 @@ public final class SceneHost {
                             }
                         } finally {
                             FightDraw.end();
-                            g.pose().popMatrix();
+                            Gui2D.pop(g);
                         }
                     } else {
                         this.clear();

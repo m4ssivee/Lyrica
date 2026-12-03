@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.ui.dev;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.compat.Input;
@@ -194,17 +195,18 @@ public final class WidgetGallery extends InputScreen {
     *///?} else {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
     //?}
+        this.backgroundBeforeRender(g, mouseX, mouseY, delta);
         long now = Util.getMillis();
         Minecraft mc = Minecraft.getInstance();
         double[] m = this.design(mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow()));
-        g.pose().pushMatrix();
-        g.pose().translate(this.fit.offsetX(), this.fit.offsetY());
-        g.pose().scale(this.fit.scale(), this.fit.scale());
+        Gui2D.push(g);
+        Gui2D.translate(g, this.fit.offsetX(), this.fit.offsetY());
+        Gui2D.scale(g, this.fit.scale(), this.fit.scale());
         this.root.render(g, m[0], m[1], now);
         this.drawShapes(g);
         this.tooltip.update(this.root.childAt(m[0], m[1]), now);
         this.tooltip.render(g, now);
-        g.pose().popMatrix();
+        Gui2D.pop(g);
     }
 
     private void drawShapes(GuiGraphics g) {

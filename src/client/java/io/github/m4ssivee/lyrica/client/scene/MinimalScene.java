@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
 import io.github.m4ssivee.lyrica.client.studio.StudioDraw;
@@ -111,8 +112,8 @@ final class MinimalScene implements SceneRenderer {
             oy = safe.y() / s;
         }
 
-        g.pose().pushMatrix();
-        g.pose().scale(s, s);
+        Gui2D.push(g);
+        Gui2D.scale(g, s, s);
         Rect card = new Rect(ox + 12.0F, oy + 12.0F, 300.0F, 72.0F);
         Draw.rounded(g, card, 16.0F, -535488217);
         Draw.ring(g, card, 16.0F, 1.0F, 402653183);
@@ -125,7 +126,7 @@ final class MinimalScene implements SceneRenderer {
         Fonts.Face af = StudioDraw.faceFor(Fonts.Face.UI, v.artist());
         Draw.text(g, af, this.artistFit.get(af, v.artist(), 11.5F, 11.5F, room), x, card.y() + 29.0F, 11.5F, -5656899);
         this.drawLine(g, v, look, x, card.y() + 47.0F, room, nowMs);
-        g.pose().popMatrix();
+        Gui2D.pop(g);
     }
 
     private void drawLine(GuiGraphics g, PlaybackView v, Look look, float x, float y, float room, long nowMs) {
@@ -169,11 +170,11 @@ final class MinimalScene implements SceneRenderer {
         if (texture == null) {
             Draw.gradient(g, cover, 8.0F, 0xFF000000 | p.primary(), 0xFF000000 | p.secondary(), false);
         } else {
-            g.pose().pushMatrix();
-            g.pose().translate(cover.x(), cover.y());
-            g.pose().scale(cover.w() / 128.0F, cover.h() / 128.0F);
-            g.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
-            g.pose().popMatrix();
+            Gui2D.push(g);
+            Gui2D.translate(g, cover.x(), cover.y());
+            Gui2D.scale(g, cover.w() / 128.0F, cover.h() / 128.0F);
+            g.blit(Gui2D.TEXTURED, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
+            Gui2D.pop(g);
         }
     }
 }

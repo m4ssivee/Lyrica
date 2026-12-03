@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -84,20 +85,20 @@ final class MotionCards {
             if (!(alpha <= 0.01F)) {
                 int n = this.sample.length();
                 int shown = p.reveal() >= 1.0F ? n : Math.max(0, Math.min(n, (int)Math.ceil(p.reveal() * n - 0.001F)));
-                g.pose().pushMatrix();
-                g.pose().translate(cx + p.dx() * cap, cy + p.dy() * cap);
+                Gui2D.push(g);
+                Gui2D.translate(g, cx + p.dx() * cap, cy + p.dy() * cap);
                 if (p.tiltDeg() != 0.0F) {
-                    g.pose().rotate((float)Math.toRadians(p.tiltDeg()));
+                    Gui2D.rotate(g, (float)Math.toRadians(p.tiltDeg()));
                 }
 
-                g.pose().scale(Math.max(0.02F, p.scaleX()), Math.max(0.02F, p.scaleY()));
+                Gui2D.scale(g, Math.max(0.02F, p.scaleX()), Math.max(0.02F, p.scaleY()));
                 int color = Theme.fade(argb, alpha);
                 Draw.text(g, Fonts.Face.BOLD, this.typed[shown], -this.sampleW / 2.0F, -this.size / 2.0F, this.size, color);
                 if (shown < n) {
                     Draw.fill(g, -this.sampleW / 2.0F + this.typedW[shown] + 1.5F, -cap * 0.75F, 2.0F, cap * 1.5F, -34235);
                 }
 
-                g.pose().popMatrix();
+                Gui2D.pop(g);
             }
         }
 

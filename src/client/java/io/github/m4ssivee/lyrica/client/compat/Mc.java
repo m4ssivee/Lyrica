@@ -66,6 +66,15 @@ public final class Mc {
         *///?}
     }
 
+    /** The camera's position ({@code Camera.position()} from 1.21.6, {@code getPosition()} before). */
+    public static net.minecraft.world.phys.Vec3 position(Camera camera) {
+        //? if >=1.21.6 {
+        return camera.position();
+        //?} else {
+        /*return camera.getPosition();
+        *///?}
+    }
+
     /** The camera's pitch in degrees. */
     public static float pitch(Camera camera) {
         //? if >=1.21.11 {

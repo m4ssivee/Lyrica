@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.fx;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,27 +34,27 @@ final class PulseHud {
 
     private static void band(GuiGraphics g, float x, float y, float angle, float depth, float length, int argb) {
         if (!(length <= 0.0F)) {
-            g.pose().pushMatrix();
-            g.pose().translate(x, y);
+            Gui2D.push(g);
+            Gui2D.translate(g, x, y);
             if (angle != 0.0F) {
-                g.pose().rotate(angle);
+                Gui2D.rotate(g, angle);
             }
 
-            g.pose().scale(depth / 64.0F, length / 16.0F);
-            g.blit(RenderPipelines.GUI_TEXTURED, IconDraw.EDGE, 0, 0, 0.0F, 0.0F, 64, 16, 64, 16, argb);
-            g.pose().popMatrix();
+            Gui2D.scale(g, depth / 64.0F, length / 16.0F);
+            g.blit(Gui2D.TEXTURED, IconDraw.EDGE, 0, 0, 0.0F, 0.0F, 64, 16, 64, 16, argb);
+            Gui2D.pop(g);
         }
     }
 
     private static void corner(GuiGraphics g, float x, float y, float angle, float depth, int argb) {
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
+        Gui2D.push(g);
+        Gui2D.translate(g, x, y);
         if (angle != 0.0F) {
-            g.pose().rotate(angle);
+            Gui2D.rotate(g, angle);
         }
 
-        g.pose().scale(depth / 64.0F, depth / 64.0F);
-        g.blit(RenderPipelines.GUI_TEXTURED, IconDraw.CORNER, 0, 0, 0.0F, 0.0F, 64, 64, 64, 64, argb);
-        g.pose().popMatrix();
+        Gui2D.scale(g, depth / 64.0F, depth / 64.0F);
+        g.blit(Gui2D.TEXTURED, IconDraw.CORNER, 0, 0, 0.0F, 0.0F, 64, 64, 64, 64, argb);
+        Gui2D.pop(g);
     }
 }

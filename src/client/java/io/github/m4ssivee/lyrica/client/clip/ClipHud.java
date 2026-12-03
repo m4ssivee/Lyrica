@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.clip;
 
+import io.github.m4ssivee.lyrica.client.compat.HudCompat;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.Guard;
 import io.github.m4ssivee.lyrica.client.LyricaMixinPlugin;
@@ -11,8 +12,6 @@ import io.github.m4ssivee.lyrica.core.clip.FrameGuide;
 import io.github.m4ssivee.lyrica.core.ui.Rect;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,45 +34,22 @@ public final class ClipHud {
     }
 
     public static void install() {
-        hide(
-            1,
-            VanillaHudElements.HOTBAR,
-            VanillaHudElements.ARMOR_BAR,
-            VanillaHudElements.HEALTH_BAR,
-            VanillaHudElements.FOOD_BAR,
-            VanillaHudElements.AIR_BAR,
-            VanillaHudElements.MOUNT_HEALTH,
-            VanillaHudElements.INFO_BAR,
-            VanillaHudElements.EXPERIENCE_LEVEL,
-            VanillaHudElements.HELD_ITEM_TOOLTIP
-        );
-        hide(4, VanillaHudElements.CHAT);
-        hide(16, VanillaHudElements.CROSSHAIR);
+        hide(1, HudCompat.bars());
+        hide(4, HudCompat.chat());
+        hide(16, HudCompat.crosshair());
         // render-time only: the game keeps its state, the element is just not drawn while recording
-        hide(64, VanillaHudElements.SCOREBOARD);
-        //? if >=26.1 {
-        /*hide(128, VanillaHudElements.MOB_EFFECTS);
-        *///?} else {
-        hide(128, VanillaHudElements.STATUS_EFFECTS);
-        //?}
-        hide(256, VanillaHudElements.BOSS_BAR);
-        hide(512, VanillaHudElements.SUBTITLES);
-        hide(1024, VanillaHudElements.TITLE_AND_SUBTITLE, VanillaHudElements.OVERLAY_MESSAGE);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("lyrica", "clip"), (g, d) -> Guard.run("clip.hud", () -> render(g, d)));
+        hide(64, HudCompat.scoreboard());
+        hide(128, HudCompat.effects());
+        hide(256, HudCompat.bossBar());
+        hide(512, HudCompat.subtitles());
+        hide(1024, HudCompat.titles());
+        HudCompat.addLast(Identifier.fromNamespaceAndPath("lyrica", "clip"), (g, d) -> Guard.run("clip.hud", () -> render(g, d)));
     }
 
     private static void hide(int bit, Identifier... ids) {
         for (Identifier id : ids) {
             try {
-                HudElementRegistry.replaceElement(id, old -> (g, d) -> {
-                    if (!Guard.test("clip.hide", () -> ClipMode.hides(bit), false)) {
-                        //? if >=26.1 {
-                        /*old.extractRenderState(g, d);
-                        *///?} else {
-                        old.render(g, d);
-                        //?}
-                    }
-                });
+                HudCompat.hideWhile(id, () -> Guard.test("clip.hide", () -> ClipMode.hides(bit), false));
             } catch (RuntimeException | LinkageError e) {
                 unavailable |= bit;
                 LoggerFactory.getLogger("lyrica").warn("Clip mode cannot hide {} on this version", id, e);

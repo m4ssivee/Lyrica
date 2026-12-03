@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.pvp.FightDraw;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -157,19 +158,19 @@ public final class LyricText {
 
         @Override
         public void push(float tx, float ty, float px, float py, float sx, float sy, float tiltDeg) {
-            this.g.pose().pushMatrix();
-            this.g.pose().translate(tx + px, ty + py);
+            Gui2D.push(this.g);
+            Gui2D.translate(this.g, tx + px, ty + py);
             if (tiltDeg != 0.0F) {
-                this.g.pose().rotate((float)Math.toRadians(tiltDeg));
+                Gui2D.rotate(this.g, (float)Math.toRadians(tiltDeg));
             }
 
-            this.g.pose().scale(sx, sy);
-            this.g.pose().translate(-px, -py);
+            Gui2D.scale(this.g, sx, sy);
+            Gui2D.translate(this.g, -px, -py);
         }
 
         @Override
         public void pop() {
-            this.g.pose().popMatrix();
+            Gui2D.pop(this.g);
         }
     }
 

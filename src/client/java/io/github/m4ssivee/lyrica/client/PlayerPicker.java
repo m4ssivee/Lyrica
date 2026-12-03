@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.studio.StudioDraw;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
@@ -150,8 +151,8 @@ public final class PlayerPicker extends Widget {
         float left = this.bounds.x() + this.labelW;
         if (this.oneRow) {
             g.enableScissor((int)left, (int)this.bounds.y() - 2, (int)this.bounds.right(), (int)this.bounds.bottom() + 2);
-            g.pose().pushMatrix();
-            g.pose().translate(-this.scroll, 0.0F);
+            Gui2D.push(g);
+            Gui2D.translate(g, -this.scroll, 0.0F);
         }
 
         double cmx = this.oneRow ? mx + this.scroll : mx;
@@ -171,7 +172,7 @@ public final class PlayerPicker extends Widget {
         }
 
         if (this.oneRow) {
-            g.pose().popMatrix();
+            Gui2D.pop(g);
             g.disableScissor();
             float view = this.bounds.w() - this.labelW;
             if (this.scroll > 0.0F) {

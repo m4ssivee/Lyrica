@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.compat.RenderCompat;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -34,11 +35,11 @@ public final class StudioDraw {
     }
 
     public static void icon(GuiGraphics g, StudioDraw.Icon icon, float x, float y, float size, int argb) {
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(size / icon.texels, size / icon.texels);
-        g.blit(RenderPipelines.GUI_TEXTURED, icon.texture, 0, 0, 0.0F, 0.0F, icon.texels, icon.texels, icon.texels, icon.texels, argb);
-        g.pose().popMatrix();
+        Gui2D.push(g);
+        Gui2D.translate(g, x, y);
+        Gui2D.scale(g, size / icon.texels, size / icon.texels);
+        g.blit(Gui2D.TEXTURED, icon.texture, 0, 0, 0.0F, 0.0F, icon.texels, icon.texels, icon.texels, icon.texels, argb);
+        Gui2D.pop(g);
     }
 
     public static void dashed(GuiGraphics g, Rect r, float radius, float thick, int argb) {

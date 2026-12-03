@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.ui.Button;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
@@ -178,7 +179,7 @@ final class TopBar extends Panel {
         public void render(GuiGraphics g, double mx, double my, long nowMs) {
             if (this.open()) {
                 this.refresh();
-                g.nextStratum();
+                Gui2D.nextStratum(g);
                 Draw.rounded(g, this.bounds.inset(-1.0F), 14.0F, 1711276032);
                 Draw.rounded(g, this.bounds, 14.0F, -15065555);
                 Draw.ring(g, this.bounds, 14.0F, 1.0F, Theme.white(0.12F));

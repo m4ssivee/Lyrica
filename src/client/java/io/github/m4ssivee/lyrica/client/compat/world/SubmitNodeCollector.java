@@ -39,7 +39,10 @@ public final class SubmitNodeCollector implements OrderedSubmitNodeCollector {
     public void submitText(
         PoseStack pose, float x, float y, FormattedCharSequence text, boolean shadow, Font.DisplayMode mode, int light, int color, int background, int outline
     ) {
-        Minecraft.getInstance().font.drawInBatch(text, x, y, color, shadow, pose.last().pose(), this.buffers, mode, background, light);
+        // Up to 1.21.5 the font draws an alpha below 4 fully opaque; such text is invisible anyway.
+        if (color >>> 24 >= 4) {
+            Minecraft.getInstance().font.drawInBatch(text, x, y, color, shadow, pose.last().pose(), this.buffers, mode, background, light);
+        }
     }
 
     @Override

@@ -2,6 +2,7 @@ package io.github.m4ssivee.lyrica.client.compat;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 //? if <1.21.9 {
@@ -19,6 +20,16 @@ import io.github.m4ssivee.lyrica.client.compat.input.MouseButtonEvent;
 public abstract class InputScreen extends Screen {
     protected InputScreen(Component title) {
         super(title);
+    }
+
+    /**
+     * Call first in {@code render}. Up to 1.21.5 the game does not draw the background itself (Screen.render did, and
+     * Lyrica's screens replace render), so it is drawn here; from 1.21.6 the game draws it before render: nothing to do.
+     */
+    protected void backgroundBeforeRender(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        //? if <1.21.6 {
+        /*this.renderBackground(g, mouseX, mouseY, delta);
+        *///?}
     }
     //? if <1.21.9 {
     /*

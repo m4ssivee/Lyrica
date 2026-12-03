@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.fx;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
 import io.github.m4ssivee.lyrica.client.scene.LyricText;
 import io.github.m4ssivee.lyrica.core.WordEmphasis;
@@ -265,7 +266,7 @@ public final class FxLayer {
     }
 
     private static float guiScale() {
-        return Minecraft.getInstance().getWindow().getGuiScale();
+        return Gui2D.guiScale();
     }
 
     private IconSpot.Spot spot(LineFx fx, LineBox b, LineBox.Set boxes, Look look) {

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio.pages;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.studio.DisabledReasons;
@@ -98,11 +99,11 @@ public final class EffectsPage implements Page {
             Draw.rounded(g, this.bounds, 10.0F, Theme.mix(Theme.white(0.04F * h), Theme.alpha(-34235, 0.12F), t));
             Draw.ring(g, this.bounds, 10.0F, 2.0F, Theme.mix(Theme.white(0.1F + 0.1F * h), -34235, t));
             int text = Theme.mix(-3551782, -789256, Math.max(t, h * 0.6F));
-            g.pose().pushMatrix();
-            g.pose().translate(this.startX, this.bounds.centerY() - 9.0F);
-            g.pose().scale(0.5625F, 0.5625F);
-            g.blit(RenderPipelines.GUI_TEXTURED, this.icon, 0, 0, 0.0F, 0.0F, 32, 32, 32, 32, Theme.mix(Theme.white(0.55F), -19569, t));
-            g.pose().popMatrix();
+            Gui2D.push(g);
+            Gui2D.translate(g, this.startX, this.bounds.centerY() - 9.0F);
+            Gui2D.scale(g, 0.5625F, 0.5625F);
+            g.blit(Gui2D.TEXTURED, this.icon, 0, 0, 0.0F, 0.0F, 32, 32, 32, 32, Theme.mix(Theme.white(0.55F), -19569, t));
+            Gui2D.pop(g);
             Draw.text(g, Fonts.Face.UI_BOLD, this.name, this.startX + 18.0F + 8.0F, this.bounds.centerY() - 6.25F, 12.5F, text);
         }
 

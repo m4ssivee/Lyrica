@@ -62,7 +62,7 @@ final class SkyProbe {
         Camera cam = Mc.mainCamera();
         if (lvl != null && p != null && cam.isInitialized()) {
             // probe from the camera, so third-person views look where the line goes
-            Vec3 eye = cam.position();
+            Vec3 eye = Mc.position(cam);
             float yaw = Mc.yaw(cam);
             float pitch = Mc.pitch(cam);
             int wanted = Math.max(1, look.distance);

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.scene;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.clip.ClipMode;
 import io.github.m4ssivee.lyrica.client.fx.LineBox;
 import io.github.m4ssivee.lyrica.core.Easing;
@@ -159,10 +160,10 @@ final class CinemaScene implements SceneRenderer {
             b.clipY0 = barH;
             b.clipX1 = w;
             b.clipY1 = h - barH;
-            g.pose().pushMatrix();
-            g.pose().scale(s, s);
+            Gui2D.push(g);
+            Gui2D.scale(g, s, s);
             MotionDraw.line(this.sink, this.layout, look, v.palette(), fills, alpha, cx / s, top, m);
-            g.pose().popMatrix();
+            Gui2D.pop(g);
         }
     }
 }

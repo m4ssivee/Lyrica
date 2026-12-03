@@ -18,7 +18,6 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -119,7 +118,7 @@ public final class LyricaClient implements ClientModInitializer {
             scenes.clearCaches();
         });
         io.github.m4ssivee.lyrica.client.compat.FabricCompat.onWorld(scenes::world);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("lyrica", "scene"), scenes::hud);
+        io.github.m4ssivee.lyrica.client.compat.HudCompat.addLast(Identifier.fromNamespaceAndPath("lyrica", "scene"), scenes::hud);
         ClipHud.install();
         PvpWatch.install();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> session.shutdown());

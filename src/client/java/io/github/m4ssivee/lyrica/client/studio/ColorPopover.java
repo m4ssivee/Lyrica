@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.client.Session;
@@ -118,7 +119,7 @@ public final class ColorPopover extends Widget {
     @Override
     public void render(GuiGraphics g, double mx, double my, long nowMs) {
         if (this.target != null) {
-            g.nextStratum();
+            Gui2D.nextStratum(g);
             float a = this.shown.get(nowMs);
             Draw.rounded(g, new Rect(this.bounds.x(), this.bounds.y() + 4.0F, this.bounds.w(), this.bounds.h()), 14.0F, Theme.alpha(0, 0.35F * a));
             Draw.rounded(g, this.bounds, 14.0F, Theme.fade(-15065555, a));

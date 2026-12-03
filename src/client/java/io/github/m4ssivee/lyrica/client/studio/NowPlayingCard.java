@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Session;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
@@ -73,11 +74,11 @@ final class NowPlayingCard extends Panel {
             Draw.gradient(g, this.cover, 14.0F, 0xFF000000 | p.primary(), 0xFF000000 | p.secondary(), false);
             Draw.gradient(g, this.cover, 14.0F, 0, 1713578058, true);
         } else {
-            g.pose().pushMatrix();
-            g.pose().translate(this.cover.x(), this.cover.y());
-            g.pose().scale(0.8125F, 0.8125F);
-            g.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
-            g.pose().popMatrix();
+            Gui2D.push(g);
+            Gui2D.translate(g, this.cover.x(), this.cover.y());
+            Gui2D.scale(g, 0.8125F, 0.8125F);
+            g.blit(Gui2D.TEXTURED, texture, 0, 0, 0.0F, 0.0F, 128, 128, 128, 128, -1);
+            Gui2D.pop(g);
         }
     }
 

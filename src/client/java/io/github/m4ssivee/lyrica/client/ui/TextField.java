@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.ui;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.core.Utf16;
@@ -70,11 +71,11 @@ public class TextField extends Widget {
 
     private static void drawMagnifier(GuiGraphics g, float x, float y, int color) {
         Draw.ring(g, new Rect(x, y, 10.5F, 10.5F), 5.25F, 1.7F, color);
-        g.pose().pushMatrix();
-        g.pose().translate(x + 9.0F, y + 9.0F);
-        g.pose().rotate((float) (Math.PI / 4));
+        Gui2D.push(g);
+        Gui2D.translate(g, x + 9.0F, y + 9.0F);
+        Gui2D.rotate(g, (float) (Math.PI / 4));
         Draw.rounded(g, new Rect(-0.2F, -0.85F, 5.6F, 1.7F), 0.85F, color);
-        g.pose().popMatrix();
+        Gui2D.pop(g);
     }
 
     @Override

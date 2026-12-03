@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
@@ -194,11 +195,11 @@ public final class SceneCard extends Widget {
     }
 
     private static void tilted(GuiGraphics g, String s, float x, float y, float size, int argb, float degrees) {
-        g.pose().pushMatrix();
-        g.pose().translate(x, y + size / 2.0F);
-        g.pose().rotate((float)Math.toRadians(degrees));
+        Gui2D.push(g);
+        Gui2D.translate(g, x, y + size / 2.0F);
+        Gui2D.rotate(g, (float)Math.toRadians(degrees));
         Draw.text(g, Fonts.Face.BOLD, s, 0.0F, -size / 2.0F, size, argb);
-        g.pose().popMatrix();
+        Gui2D.pop(g);
     }
 
     @Override

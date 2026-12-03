@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.welcome;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
@@ -167,6 +168,7 @@ public final class WelcomeScreen extends InputScreen {
     *///?} else {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
     //?}
+        this.backgroundBeforeRender(g, mouseX, mouseY, delta);
         if (this.dirty) {
             this.dirty = false;
             this.rebuildWidgets();
@@ -177,13 +179,13 @@ public final class WelcomeScreen extends InputScreen {
             Minecraft mc = Minecraft.getInstance();
             double mx = this.fit.toDesignX(mc.mouseHandler.getScaledXPos(mc.getWindow()));
             double my = this.fit.toDesignY(mc.mouseHandler.getScaledYPos(mc.getWindow()));
-            g.pose().pushMatrix();
-            g.pose().translate(this.fit.offsetX(), this.fit.offsetY());
-            g.pose().scale(this.fit.scale(), this.fit.scale());
+            Gui2D.push(g);
+            Gui2D.translate(g, this.fit.offsetX(), this.fit.offsetY());
+            Gui2D.scale(g, this.fit.scale(), this.fit.scale());
             this.root.render(g, mx, my, now);
             this.left(g, now);
             this.header(g);
-            g.pose().popMatrix();
+            Gui2D.pop(g);
         }
     }
 

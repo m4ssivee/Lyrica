@@ -123,7 +123,12 @@ final class FxPipelines {
     }
     *///?} else {
     private static Builder base(String name) {
+        // 1.21.5 declares the matrices and the colour modulator in one snippet (as its own GUI_TEXTURED_SNIPPET does).
+        //? if >=1.21.6 {
         return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+        //?} else {
+        /*return RenderPipeline.builder(RenderPipelines.MATRICES_COLOR_SNIPPET)
+        *///?}
             .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
             .withVertexShader("core/position_tex_color")
             .withFragmentShader("core/position_tex_color")

@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.ui;
 
+import io.github.m4ssivee.lyrica.client.compat.Gui2D;
 import com.mojang.blaze3d.platform.Window;
 import io.github.m4ssivee.lyrica.core.ui.Rect;
 import net.fabricmc.api.EnvType;
@@ -99,32 +100,32 @@ public final class Draw {
 
     public static void blurBehind(GuiGraphics g) {
         if (Minecraft.getInstance().options.getMenuBackgroundBlurriness() >= 1) {
-            g.blurBeforeThisStratum();
+            Gui2D.blurBehind(g);
         }
     }
 
     public static void text(GuiGraphics g, Fonts.Face face, String s, float x, float y, float size, int argb) {
-        if (!s.isEmpty() && argb >>> 24 != 0) {
+        if (!s.isEmpty() && Gui2D.textVisible(argb)) {
             Fonts.Shaped shaped = Fonts.shaped(face, tier(face, size), s);
             float k = unitScale(face, size);
             float cap = face.capHeight * emUnits(face) * k;
             float top = y + size / 2.0F + cap / 2.0F - 7.0F * k;
-            Matrix3x2f m = g.pose();
+            Matrix3x2f m = Gui2D.matrix(g);
             if (m.m01 == 0.0F && m.m10 == 0.0F) {
-                int gui = Minecraft.getInstance().getWindow().getGuiScale();
+                int gui = Gui2D.guiScale();
                 x = ((float)Math.round((m.m00 * x + m.m20) * gui) / gui - m.m20) / m.m00;
                 top = ((float)Math.round((m.m11 * top + m.m21) * gui) / gui - m.m21) / m.m11;
             }
 
-            g.pose().pushMatrix();
-            g.pose().translate(x, top);
-            g.pose().scale(k, k);
+            Gui2D.push(g);
+            Gui2D.translate(g, x, top);
+            Gui2D.scale(g, k, k);
             //? if >=26.1 {
             /*g.text(Fonts.font(), shaped.text(), 0, 0, argb, false);
             *///?} else {
             g.drawString(Fonts.font(), shaped.text(), 0, 0, argb, false);
             //?}
-            g.pose().popMatrix();
+            Gui2D.pop(g);
         }
     }
 
@@ -156,8 +157,8 @@ public final class Draw {
     }
 
     private static float screenScale(GuiGraphics g) {
-        Matrix3x2f m = g.pose();
-        return (float)Math.hypot(m.m00, m.m01) * Minecraft.getInstance().getWindow().getGuiScale();
+        Matrix3x2f m = Gui2D.matrix(g);
+        return (float)Math.hypot(m.m00, m.m01) * Gui2D.guiScale();
     }
 
     private static float clampRadius(Rect r, float radius) {
@@ -170,29 +171,29 @@ public final class Draw {
 
     public static void fill(GuiGraphics g, float x, float y, float w, float h, int argb) {
         if (!(w <= 0.0F) && !(h <= 0.0F) && argb >>> 24 != 0) {
-            g.pose().pushMatrix();
-            g.pose().translate(x, y);
-            g.pose().scale(0.0625F, 0.0625F);
+            Gui2D.push(g);
+            Gui2D.translate(g, x, y);
+            Gui2D.scale(g, 0.0625F, 0.0625F);
             g.fill(0, 0, Math.round(w * 16.0F), Math.round(h * 16.0F), argb);
-            g.pose().popMatrix();
+            Gui2D.pop(g);
         }
     }
 
     private static void smoothGradient(GuiGraphics g, Rect r, int from, int to, boolean horizontal) {
         if (!(r.w() <= 0.0F) && !(r.h() <= 0.0F)) {
-            g.pose().pushMatrix();
+            Gui2D.push(g);
             if (horizontal) {
-                g.pose().translate(r.x(), r.bottom());
-                g.pose().rotate((float) (-Math.PI / 2));
-                g.pose().scale(0.0625F, 0.0625F);
+                Gui2D.translate(g, r.x(), r.bottom());
+                Gui2D.rotate(g, (float) (-Math.PI / 2));
+                Gui2D.scale(g, 0.0625F, 0.0625F);
                 g.fillGradient(0, 0, Math.round(r.h() * 16.0F), Math.round(r.w() * 16.0F), from, to);
             } else {
-                g.pose().translate(r.x(), r.y());
-                g.pose().scale(0.0625F, 0.0625F);
+                Gui2D.translate(g, r.x(), r.y());
+                Gui2D.scale(g, 0.0625F, 0.0625F);
                 g.fillGradient(0, 0, Math.round(r.w() * 16.0F), Math.round(r.h() * 16.0F), from, to);
             }
 
-            g.pose().popMatrix();
+            Gui2D.pop(g);
         }
     }
 
@@ -204,9 +205,9 @@ public final class Draw {
         int y3 = Math.round(r.h() * 16.0F);
         int y2 = Math.max(y1, y3 - y1);
         int mid = s.cell() - 2 * s.radius();
-        g.pose().pushMatrix();
-        g.pose().translate(r.x(), r.y());
-        g.pose().scale(0.0625F, 0.0625F);
+        Gui2D.push(g);
+        Gui2D.translate(g, r.x(), r.y());
+        Gui2D.scale(g, 0.0625F, 0.0625F);
 
         for (int row = 0; row < 3; row++) {
             int top = pick(row, 0, y1, y2);
@@ -217,7 +218,7 @@ public final class Draw {
                     int right = pick(col, x1, x2, x3);
                     if ((cols & 1 << col) != 0 && right > left) {
                         g.blit(
-                            RenderPipelines.GUI_TEXTURED,
+                            Gui2D.TEXTURED,
                             s.texture(),
                             left,
                             top,
@@ -236,7 +237,7 @@ public final class Draw {
             }
         }
 
-        g.pose().popMatrix();
+        Gui2D.pop(g);
     }
 
     private static int pick(int i, int a, int b, int c) {
