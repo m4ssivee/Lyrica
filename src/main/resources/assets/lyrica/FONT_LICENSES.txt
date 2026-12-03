@@ -4,7 +4,9 @@ Fonts bundled with Lyrica
 Every typeface below is licensed under the SIL Open Font License, Version 1.1.
 The files were taken from the google/fonts repository (https://github.com/google/fonts).
 Lyrica ships modified versions: variable fonts were fixed to a single weight and every
-file was reduced to Latin, Greek, Cyrillic and common punctuation. The fonts keep their
+file was reduced to Latin, Greek, Cyrillic and common punctuation. Files without an fpgm
+table got a no-op one (no glyph changes), so that every Minecraft version's FreeType renders
+them with the same hinting. The fonts keep their
 original names inside the files; none of them declares a Reserved Font Name.
 
   font/ui.ttf           Inter, weight 400 (opsz 14)  from ofl/inter/Inter[opsz,wght].ttf
