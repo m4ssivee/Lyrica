@@ -78,7 +78,8 @@ final class FxPipelines {
     // SEE_THROUGH ignores depth, ON_WALL keeps the depth test with a polygon offset, ON_WALL_ADD also adds light.
     //? if >=26.2 {
     /*// 26.2+ (renderpearl from 26.3): GUI_TEXTURED_SNIPPET is exactly position_tex_color + projection/transforms + Sampler0,
-    // translucent, quads; only the depth state differs.
+    // translucent, quads; only the depth state differs. 26.2 switched to reversed Z: the wall test is
+    // GREATER_THAN_OR_EQUAL and the bias is positive, exactly as the game's own text_polygon_offset.
     private static Builder base(String name) {
         return RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
@@ -91,7 +92,7 @@ final class FxPipelines {
 
     private static RenderPipeline onWall(boolean add) {
         Builder b = base(add ? "fx_on_wall_add" : "fx_on_wall")
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false, -1.0F, -10.0F));
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false, 1.0F, 10.0F));
         return (add ? b.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)) : b).build();
     }
     *///?} else if >=26.1 {
