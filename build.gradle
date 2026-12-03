@@ -34,6 +34,19 @@ stonecutter.replacements.string(stonecutter.current.parsed < '1.21.11') {
 	replace('net.minecraft.util.Util;', 'net.minecraft.Util;')
 	replace('net.minecraft.util.Util.', 'net.minecraft.Util.')
 }
+// Before 1.21.9 there are no submit nodes, camera render states or input event records: the compat look-alikes
+// in client/compat/world and client/compat/input stand in (they draw immediately / carry the old int arguments).
+stonecutter.replacements.string(stonecutter.current.parsed < '1.21.9') {
+	replace('net.minecraft.client.renderer.SubmitNodeCollector', 'io.github.m4ssivee.lyrica.client.compat.world.SubmitNodeCollector')
+	replace('net.minecraft.client.renderer.OrderedSubmitNodeCollector', 'io.github.m4ssivee.lyrica.client.compat.world.OrderedSubmitNodeCollector')
+	replace('net.minecraft.client.input.', 'io.github.m4ssivee.lyrica.client.compat.input.')
+}
+// (A regex, not a string replacement: a string key overlapping the 26.1 'renderer.state.CameraRenderState' one
+// below would shadow it on 26.x.)
+stonecutter.replacements.regex(stonecutter.current.parsed < '1.21.9') {
+	replace('net\\.minecraft\\.client\\.renderer\\.state\\.CameraRenderState\\b', 'io.github.m4ssivee.lyrica.client.compat.world.CameraRenderState',
+		'io\\.github\\.m4ssivee\\.lyrica\\.client\\.compat\\.world\\.CameraRenderState\\b', 'net.minecraft.client.renderer.state.CameraRenderState')
+}
 // 26.1 moved the level render states into renderer.state.level.
 stonecutter.replacements.string(unobf) {
 	replace('renderer.state.CameraRenderState', 'renderer.state.level.CameraRenderState')

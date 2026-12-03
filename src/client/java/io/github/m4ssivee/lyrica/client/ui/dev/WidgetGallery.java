@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.ui.dev;
 
+import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
 import io.github.m4ssivee.lyrica.client.compat.Input;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -26,9 +27,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import io.github.m4ssivee.lyrica.client.compat.FabricCompat;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -38,7 +37,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 @Environment(EnvType.CLIENT)
-public final class WidgetGallery extends Screen {
+public final class WidgetGallery extends InputScreen {
     private static final int DIM = -1727460590;
     private static final int[] SWATCHES = new int[]{-34235, -789256, -10690074, -3607958, -6587393};
     private Panel root;
@@ -61,7 +60,7 @@ public final class WidgetGallery extends Screen {
     public static void install() {
         if (Boolean.getBoolean("lyrica.dev")) {
             KeyMapping key = FabricCompat.registerKey(
-                new KeyMapping("key.lyrica.gallery", InputConstants.KEY_F8, Category.register(Identifier.fromNamespaceAndPath("lyrica", "dev")))
+                FabricCompat.keyMapping("key.lyrica.gallery", InputConstants.KEY_F8, "dev")
             );
             ClientTickEvents.END_CLIENT_TICK.register(client -> io.github.m4ssivee.lyrica.client.Guard.run("dev.gallery", () -> {
                 while (key.consumeClick()) {

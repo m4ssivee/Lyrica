@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.compat.Input;
 import io.github.m4ssivee.lyrica.client.Session;
@@ -24,7 +25,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 @Environment(EnvType.CLIENT)
-public final class StudioScreen extends Screen {
+public final class StudioScreen extends InputScreen {
     private static final int DIM = -1727460590;
     private static final Rect WINDOW = new Rect(52.0F, 36.0F, 1176.0F, 648.0F);
     private static final Rect RAIL = new Rect(53.0F, 37.0F, 204.0F, 646.0F);

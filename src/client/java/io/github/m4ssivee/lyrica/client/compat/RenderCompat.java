@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.resources.Identifier;
 import org.joml.Quaternionfc;
 
 /** World-render helpers whose game API changed between versions. */
@@ -28,6 +29,15 @@ public final class RenderCompat {
         //? if >=1.21.11 {
         vertex.setLineWidth(width);
         //?}
+    }
+
+    /** A text style using one of Lyrica's fonts ({@code FontDescription} from 1.21.9, a plain id before). */
+    public static net.minecraft.network.chat.Style fontStyle(Identifier font) {
+        //? if >=1.21.9 {
+        return net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(font));
+        //?} else {
+        /*return net.minecraft.network.chat.Style.EMPTY.withFont(font);
+        *///?}
     }
 
     /** Rotates the pose (26.3 removed {@code PoseStack.mulPose(Quaternionf)} in favour of {@code rotate}). */

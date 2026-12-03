@@ -20,7 +20,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -101,8 +100,8 @@ public final class LyricaClient implements ClientModInitializer {
                         ClipMode.stop();
                     }
 
-                    ScreenKeyboardEvents.afterKeyPress(screen).register((s, key) -> Guard.run("clip.key", () -> {
-                        if (Keys.CLIP.matches(key) && ClipMode.on()) {
+                    io.github.m4ssivee.lyrica.client.compat.FabricCompat.afterKeyPress(screen, Keys.CLIP, () -> Guard.run("clip.key", () -> {
+                        if (ClipMode.on()) {
                             ClipMode.stop();
                         }
                     }));

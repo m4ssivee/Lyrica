@@ -1,5 +1,7 @@
 package io.github.m4ssivee.lyrica.client.welcome;
 
+import io.github.m4ssivee.lyrica.client.compat.Input;
+import io.github.m4ssivee.lyrica.client.compat.InputScreen;
 import io.github.m4ssivee.lyrica.client.compat.Mc;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.m4ssivee.lyrica.client.Keys;
@@ -22,7 +24,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
@@ -30,7 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 @Environment(EnvType.CLIENT)
-public final class WelcomeScreen extends Screen {
+public final class WelcomeScreen extends InputScreen {
     private static final int DIM = -1475802350;
     private static final int DONE = -10757748;
     private static final Rect WINDOW = new Rect(52.0F, 36.0F, 1176.0F, 648.0F);
@@ -292,7 +293,7 @@ public final class WelcomeScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (this.listening != null) {
             if (event.key() != InputConstants.KEY_ESCAPE) {
-                WelcomeSteps.bind(this.listening.mapping(), InputConstants.getKey(event));
+                WelcomeSteps.bind(this.listening.mapping(), Input.key(event));
                 this.dirty = true;
             }
 

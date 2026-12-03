@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.ui;
 
+import io.github.m4ssivee.lyrica.client.compat.RenderCompat;
 import io.github.m4ssivee.lyrica.core.FontFiles;
 import io.github.m4ssivee.lyrica.core.settings.FontChoice;
 import java.io.IOException;
@@ -27,7 +28,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.FontDescription.Resource;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import org.slf4j.Logger;
@@ -206,7 +206,7 @@ public final class Fonts {
             for (int i = 0; i < tiers.length; i++) {
                 this.styles[i] = file == null
                     ? Style.EMPTY
-                    : Style.EMPTY.withFont(new Resource(Identifier.fromNamespaceAndPath("lyrica", tiers[i] == 20 ? file : file + "_" + tiers[i])));
+                    : RenderCompat.fontStyle(Identifier.fromNamespaceAndPath("lyrica", tiers[i] == 20 ? file : file + "_" + tiers[i]));
                 this.caches[i] = new Fonts.ShapeCache();
             }
         }

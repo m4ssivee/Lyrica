@@ -1,5 +1,6 @@
 package io.github.m4ssivee.lyrica.client.studio;
 
+import io.github.m4ssivee.lyrica.client.compat.RenderCompat;
 import io.github.m4ssivee.lyrica.client.ui.Draw;
 import io.github.m4ssivee.lyrica.client.ui.Fonts;
 import io.github.m4ssivee.lyrica.core.ui.Rect;
@@ -15,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.FontDescription.Resource;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -150,7 +150,7 @@ public final class StudioDraw {
             case HANDWRITTEN -> "handwritten";
             case MINECRAFT -> throw new IllegalArgumentException("the Minecraft face has no probe");
         };
-        return Style.EMPTY.withFont(new Resource(Identifier.fromNamespaceAndPath("lyrica", "probe_" + file)));
+        return RenderCompat.fontStyle(Identifier.fromNamespaceAndPath("lyrica", "probe_" + file));
     }
 
     @Environment(EnvType.CLIENT)

@@ -13,7 +13,11 @@ import net.minecraft.client.input.KeyEvent;
 @Environment(EnvType.CLIENT)
 public final class Input {
     /** Ctrl or Cmd (super) held: the shortcut modifier on every platform. */
+    //? if >=1.21.9 {
     public static final int SHORTCUT = InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER;
+    //?} else {
+    /*public static final int SHORTCUT = InputConstants.MOD_CONTROL | org.lwjgl.glfw.GLFW.GLFW_MOD_SUPER;
+    *///?}
 
     private Input() {
     }
@@ -24,6 +28,15 @@ public final class Input {
         *///?} else {
         return event.scancode();
         //?}
+    }
+
+    /** The key of a key press, as key mappings store it. */
+    public static InputConstants.Key key(KeyEvent event) {
+        //? if >=1.21.9 {
+        return InputConstants.getKey(event);
+        //?} else {
+        /*return InputConstants.getKey(event.key(), event.scancode());
+        *///?}
     }
 
     public static int modifiers(CharacterEvent event) {
