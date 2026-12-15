@@ -240,13 +240,13 @@ final class FxPipelines {
         }
     }
 
-    //? if >=26.4 {
+    //? if >=26.3 {
     /*/^*
-     * Submits an effect quad. With improved transparency (order-independent transparency) every blended custom
+     * Submits an effect quad. With improved transparency (order-independent transparency, 26.3+) every blended custom
      * geometry goes to the OIT passes, which need OIT variants of the pipeline and would throw for these plain ones (and
      * for the vanilla text fallback types). There the quads go into the phases that are still drawn without OIT: the
      * solid phase for depth-tested quads on walls (after the opaque terrain they lie on) and the always-on-top phase
-     * for see-through ones. Without improved transparency this is the normal submitCustomGeometry, as on 26.1-26.3.
+     * for see-through ones. Without improved transparency this is the normal submitCustomGeometry, as on 26.1-26.2.
      ^/
     static void submit(net.minecraft.client.renderer.OrderedSubmitNodeCollector out, com.mojang.blaze3d.vertex.PoseStack pose,
         Identifier texture, boolean onWall, net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer geometry) {
