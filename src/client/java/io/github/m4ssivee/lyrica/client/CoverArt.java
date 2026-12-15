@@ -18,7 +18,12 @@ import javax.imageio.ImageIO;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+*///?} else {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
 import net.minecraft.resources.Identifier;
 
 @Environment(EnvType.CLIENT)
@@ -30,6 +35,10 @@ public final class CoverArt {
     private volatile CoverArt.Decoded decoded;
     private volatile String failedPath = "";
     private Identifier texture;
+    //? if >=26.4 {
+    /*/^* The GPU texture behind {@link #texture} (26.4: registered as an external texture, which Lyrica closes itself). ^/
+    private TextureResources resources;
+    *///?}
     private Palette palette;
     private int counter;
 
@@ -171,6 +180,16 @@ public final class CoverArt {
         }
 
         Identifier id = Identifier.fromNamespaceAndPath("lyrica", "cover/" + this.counter++);
+        //? if >=26.4 {
+        /*// 26.4 removed DynamicTexture: the image goes into a GPU texture with a linear clamp-to-edge sampler, registered
+        // as an external texture. The texture manager does not own it, so release() closes it.
+        TextureResources uploaded = TextureResources.from2dImage(() -> "lyrica cover", image,
+            RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+        image.close();
+        this.release();
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(uploaded));
+        this.resources = uploaded;
+        *///?} else {
         //? if >=1.21.5 {
         DynamicTexture dynamic = new DynamicTexture(() -> "lyrica cover", image) {
         //?} else {
@@ -193,6 +212,7 @@ public final class CoverArt {
         };
         this.release();
         Minecraft.getInstance().getTextureManager().register(id, dynamic);
+        //?}
         this.texture = id;
         this.palette = d.palette();
     }
@@ -202,6 +222,12 @@ public final class CoverArt {
             Minecraft.getInstance().getTextureManager().release(this.texture);
             this.texture = null;
         }
+        //? if >=26.4 {
+        /*if (this.resources != null) {
+            this.resources.close();
+            this.resources = null;
+        }
+        *///?}
     }
 
     public void close() {

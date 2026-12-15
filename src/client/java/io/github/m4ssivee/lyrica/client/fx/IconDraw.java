@@ -95,7 +95,11 @@ final class IconDraw {
             this.pose.last().pose().set(plane);
 
             try {
+                //? if >=26.4 {
+                /*FxPipelines.submit(this.out, this.pose, texture, depthTested, q);
+                *///?} else {
                 this.out.submitCustomGeometry(this.pose, FxPipelines.of(texture, depthTested), q);
+                //?}
             } catch (RuntimeException e) {
                 FxPipelines.fail(e);
             }

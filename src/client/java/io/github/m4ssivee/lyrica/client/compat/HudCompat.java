@@ -7,6 +7,9 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
+//? if >=26.4 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+*///?}
 //? if >=1.21.6 {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -69,7 +72,10 @@ public final class HudCompat {
 
     /** Draws {@code hud} above the vanilla HUD. */
     public static void addLast(Identifier id, BiConsumer<GuiGraphics, DeltaTracker> hud) {
-        //? if >=1.21.6 {
+        //? if >=26.4 {
+        /*// 26.4: HUD elements only extract (the delta comes from the extractor).
+        HudElementRegistry.addLast(id, g -> hud.accept(g, g.deltaTracker()));
+        *///?} else if >=1.21.6 {
         HudElementRegistry.addLast(id, (g, d) -> hud.accept(g, d));
         //?} else if >=1.21.4 {
         /*HudLayerRegistrationCallback.EVENT.register(layers -> layers.addLayer(IdentifiedLayer.of(id, (g, d) -> hud.accept(g, d))));
@@ -81,7 +87,22 @@ public final class HudCompat {
 
     /** Skips the vanilla HUD element {@code id} while {@code hidden} says so. */
     public static void hideWhile(Identifier id, BooleanSupplier hidden) {
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*// The wrapper keeps the element's per-tick update running while it is hidden.
+        HudElementRegistry.replaceElement(id, old -> new HudElement() {
+            @Override
+            public void update(DeltaTracker delta) {
+                old.update(delta);
+            }
+
+            @Override
+            public void extractRenderState(GuiGraphics g) {
+                if (!hidden.getAsBoolean()) {
+                    old.extractRenderState(g);
+                }
+            }
+        });
+        *///?} else if >=26.1 {
         /*HudElementRegistry.replaceElement(id, old -> (g, d) -> {
             if (!hidden.getAsBoolean()) {
                 old.extractRenderState(g, d);

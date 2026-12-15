@@ -6,7 +6,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
-//? if >=26.3 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else if >=26.3 {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.RenderPipelines;
 *///?} else if >=1.21.6 {
@@ -28,8 +30,10 @@ import org.joml.Matrix4f;
  */
 @Environment(EnvType.CLIENT)
 public final class Gui2D {
-    /** First argument of {@code GuiGraphics.blit} for plain translucent textured quads (from 1.21.2). */
-    //? if >=1.21.6 {
+    /** First argument of {@code GuiGraphics.blit} for plain translucent textured quads (from 1.21.2; a GuiPipeline from 26.4). */
+    //? if >=26.4 {
+    /*private static final GuiPipeline TEXTURED = GuiPipeline.TEXTURED;
+    *///?} else if >=1.21.6 {
     private static final RenderPipeline TEXTURED = RenderPipelines.GUI_TEXTURED;
     //?} else if >=1.21.2 {
     /*private static final Function<Identifier, RenderType> TEXTURED = RenderType::guiTextured;

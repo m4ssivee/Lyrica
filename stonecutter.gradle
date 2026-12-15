@@ -1,5 +1,5 @@
 buildscript {
-	// Sandbox-only: Loom 1.19.6's POM asks for kotlin-metadata-jvm 2.4.10, which the proxied Maven Central here
+	// Sandbox-only: Loom 1.19.x's POM asks for kotlin-metadata-jvm 2.4.10, which the proxied Maven Central here
 	// does not serve. Harmless elsewhere.
 	configurations.classpath {
 		resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0'
@@ -9,7 +9,7 @@ buildscript {
 plugins {
 	id 'dev.kikugie.stonecutter'
 	// One Loom artifact for every node; each node applies the remap (1.21.x) or no-remap (26.x) plugin id.
-	id 'net.fabricmc.fabric-loom' version '1.19.6' apply false
+	id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
 }
 
 stonecutter.active '1.21.11'
@@ -27,9 +27,11 @@ tasks.register('chiseledBuild') {
 	doLast {
 		def out = layout.buildDirectory.dir('libs/all').get().asFile
 		out.mkdirs()
+		def prefix = "${project.archives_base_name}-${project.mod_version}+"
 		nodes.each { v ->
 			project(":${v.project}").layout.buildDirectory.dir('libs').get().asFile
-				.listFiles({ f -> f.name.endsWith('.jar') && !f.name.endsWith('-sources.jar') } as FileFilter)
+				// Only this version's jar: older builds may still lie in the node's libs folder.
+				.listFiles({ f -> f.name.startsWith(prefix) && f.name.endsWith('.jar') && !f.name.endsWith('-sources.jar') } as FileFilter)
 				.each { f -> java.nio.file.Files.copy(f.toPath(), new File(out, f.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
 		}
 	}

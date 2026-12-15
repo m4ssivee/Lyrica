@@ -31,6 +31,27 @@ public abstract class InputScreen extends Screen {
         /*this.renderBackground(g, mouseX, mouseY, delta);
         *///?}
     }
+    //? if >=26.4 {
+    /*// 26.4 dropped the mouse position and partial tick from Screen.extractBackground / extractRenderState (they come
+    // from the extractor now). These pass them on, so the screens override the same four-argument methods as on 26.1-26.3.
+    @Override
+    public final void extractBackground(GuiGraphics g) {
+        this.extractBackground(g, g.mouseX(), g.mouseY(), g.partialTicks());
+    }
+
+    @Override
+    public final void extractRenderState(GuiGraphics g) {
+        this.extractRenderState(g, g.mouseX(), g.mouseY(), g.partialTicks());
+    }
+
+    public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.extractBackground(g);
+    }
+
+    public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(g);
+    }
+    *///?}
     //? if <1.21.9 {
     /*
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

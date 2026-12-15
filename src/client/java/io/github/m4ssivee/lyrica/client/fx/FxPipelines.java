@@ -3,7 +3,17 @@ package io.github.m4ssivee.lyrica.client.fx;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.util.HashMap;
 import java.util.Map;
-//? if >=26.3 {
+//? if >=26.4 {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline.Builder;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import java.util.Optional;
+*///?} else if >=26.3 {
 /*import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
@@ -40,7 +50,9 @@ import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
-//? if >=1.21.5 {
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.pipeline.RenderPipelines;
+*///?} else if >=1.21.5 {
 import net.minecraft.client.renderer.RenderPipelines;
 //?}
 //? if >=1.21.11 {
@@ -89,15 +101,35 @@ final class FxPipelines {
 
     // The pipelines: translucent textured quads (position_tex_color), no culling, no depth writes.
     // SEE_THROUGH ignores depth, ON_WALL keeps the depth test with a polygon offset, ON_WALL_ADD also adds light.
-    //? if >=26.2 {
-    /*// 26.2+ (renderpearl from 26.3): GUI_TEXTURED_SNIPPET is exactly position_tex_color + projection/transforms + Sampler0,
-    // translucent, quads; only the depth state differs. 26.2 switched to reversed Z: the wall test is
-    // GREATER_THAN_OR_EQUAL and the bias is positive, exactly as the game's own text_polygon_offset.
+    //? if >=26.4 {
+    /*// 26.4 has no GUI_TEXTURED_SNIPPET (GUI pipelines are built from variants): the same state as the game's textured GUI
+    // pipeline, spelled out - position_tex_color with projection, transforms and Sampler0, translucent quads.
+    private static Builder base(String name) {
+        return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexShader("core/position_tex_color")
+            .withFragmentShader("core/position_tex_color")
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
+            .withCull(false);
+    }
+    *///?} else if >=26.2 {
+    /*// 26.2-26.3 (renderpearl from 26.3): GUI_TEXTURED_SNIPPET is exactly position_tex_color + projection/transforms +
+    // Sampler0, translucent, quads.
     private static Builder base(String name) {
         return RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("lyrica", "pipeline/" + name))
             .withCull(false);
     }
+    *///?}
+
+    //? if >=26.2 {
+    /*// Only the depth state differs. 26.2 switched to reversed Z: the wall test is GREATER_THAN_OR_EQUAL and the bias is
+    // positive, exactly as the game's own text_polygon_offset.
 
     private static RenderPipeline seeThrough() {
         return base("fx_see_through").withDepthStencilState(Optional.empty()).build();
@@ -208,6 +240,26 @@ final class FxPipelines {
         }
     }
 
+    //? if >=26.4 {
+    /*/^*
+     * Submits an effect quad. With improved transparency (order-independent transparency) every blended custom
+     * geometry goes to the OIT passes, which need OIT variants of the pipeline and would throw for these plain ones (and
+     * for the vanilla text fallback types). There the quads go into the phases that are still drawn without OIT: the
+     * solid phase for depth-tested quads on walls (after the opaque terrain they lie on) and the always-on-top phase
+     * for see-through ones. Without improved transparency this is the normal submitCustomGeometry, as on 26.1-26.3.
+     ^/
+    static void submit(net.minecraft.client.renderer.OrderedSubmitNodeCollector out, com.mojang.blaze3d.vertex.PoseStack pose,
+        Identifier texture, boolean onWall, net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer geometry) {
+        RenderType type = of(texture, onWall);
+        if (out instanceof net.minecraft.client.renderer.SubmitNodeCollection c && c.translucentCustomGeometry == c.oitTranslucent) {
+            (onWall ? c.solid : c.alwaysOnTopGizmos)
+                .submit(new net.minecraft.client.renderer.feature.CustomFeatureRenderer.Submit(pose.last().copy(), type, geometry));
+        } else {
+            out.submitCustomGeometry(pose, type, geometry);
+        }
+    }
+    *///?}
+
     static RenderType of(Identifier texture, boolean onWall) {
         if (broken) {
             //? if >=1.21.11 {
@@ -226,7 +278,10 @@ final class FxPipelines {
                 //? if >=1.21.5 {
                 RenderPipeline pipeline = add ? ON_WALL_ADD : (onWall ? ON_WALL : SEE_THROUGH);
                 //?}
-                //? if >=1.21.11 {
+                //? if >=26.4 {
+                /*// Plain (non-OIT) pipelines; submit() keeps them out of the improved-transparency passes.
+                t = RenderType.create(name, RenderSetup.nonOitBuilder(pipeline).withTexture("Sampler0", texture).createRenderSetup());
+                *///?} else if >=1.21.11 {
                 t = RenderType.create(name, RenderSetup.builder(pipeline).withTexture("Sampler0", texture).createRenderSetup());
                 //?} else if >=1.21.6 {
                 /*t = RenderType.create(name, 1536, pipeline,
@@ -258,7 +313,16 @@ final class FxPipelines {
             broken = true;
             LOGGER.info("Lyrica effects: a shader mod (Iris) is loaded, using the game's text render types");
         } else {
-            //? if >=1.21.5 {
+            //? if >=26.4 {
+            /*// 26.4 compiles pipelines on first use (there is no registry to add them to).
+            try {
+                see = seeThrough();
+                wall = onWall(false);
+                wallAdd = onWall(true);
+            } catch (Throwable t) {
+                fail(t);
+            }
+            *///?} else if >=1.21.5 {
             try {
                 see = RenderPipelines.register(seeThrough());
                 wall = RenderPipelines.register(onWall(false));
