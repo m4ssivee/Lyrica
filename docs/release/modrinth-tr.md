@@ -30,7 +30,7 @@ Lyrica çalan şarkıyı okur (Windows medya oturumu, macOS'ta Spotify ve Music)
 
 ## Sürümler
 
-Minecraft 1.21 - 1.21.11 (Java 21) ve 26.1 - 26.3 (Java 25). Her sürümün kendi jar'ı var: `lyrica-2.0.3+<mc>.jar` (1.21.4 için `lyrica-2.0.3+1.21.4.jar`). Oyununa uyanı indir. Jar'ı olan sürümler: 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3.
+Minecraft 1.21 - 1.21.11 (Java 21) ve 26.1 - 26.4 (Java 25). Her sürümün kendi jar'ı var: `lyrica-2.0.4+<mc>.jar` (1.21.4 için `lyrica-2.0.4+1.21.4.jar`). Oyununa uyanı indir. Jar'ı olan sürümler: 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4.
 
 ## SSS
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.4 — Minecraft 26.4 support
+
+- Minecraft 26.4: new jar `lyrica-2.0.4+26.4.jar` (Java 25, Fabric Loader 0.20.0 or newer, Fabric API 0.169.4+26.4 or newer).
+- Fixed a game crash on 26.3 when Improved Transparency was turned on in the video settings and a word icon or effect was shown. 26.4 has the same fix.
+- One jar per Minecraft version: 1.21 to 1.21.11 and 26.1 to 26.4.
+
 ## 2.0.0 — first release of the rewrite
 
 - Synced lyrics of the song playing on your computer, shown in game (lyrics fetched from LRCLIB and NetEase at run time).

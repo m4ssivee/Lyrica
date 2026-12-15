@@ -60,7 +60,7 @@ All keys can be changed in Options > Controls (category Lyrica).
 
 ## Requirements
 
-- Minecraft 1.21 to 1.21.11, or 26.1 to 26.3
+- Minecraft 1.21 to 1.21.11, or 26.1 to 26.4
 - Fabric Loader and [Fabric API](https://modrinth.com/mod/fabric-api)
 - Java 21 for 1.21.x, Java 25 for 26.x
 - Windows or macOS for music detection (Linux has no player detection yet)
@@ -78,27 +78,28 @@ macOS: Lyrica uses the `osascript` tool that ships with macOS. It talks to Spoti
 
 ## Choosing the right jar
 
-Jars are per Minecraft version. The file name is `lyrica-2.0.3+<mc>.jar`, where `<mc>` is your game version.
+Jars are per Minecraft version. The file name is `lyrica-2.0.4+<mc>.jar`, where `<mc>` is your game version.
 
 | Minecraft | Jar | Java |
 |---|---|---|
-| 1.21 | `lyrica-2.0.3+1.21.jar` | 21 |
-| 1.21.1 | `lyrica-2.0.3+1.21.1.jar` | 21 |
-| 1.21.2 | `lyrica-2.0.3+1.21.2.jar` | 21 |
-| 1.21.3 | `lyrica-2.0.3+1.21.3.jar` | 21 |
-| 1.21.4 | `lyrica-2.0.3+1.21.4.jar` | 21 |
-| 1.21.5 | `lyrica-2.0.3+1.21.5.jar` | 21 |
-| 1.21.6 | `lyrica-2.0.3+1.21.6.jar` | 21 |
-| 1.21.7 | `lyrica-2.0.3+1.21.7.jar` | 21 |
-| 1.21.8 | `lyrica-2.0.3+1.21.8.jar` | 21 |
-| 1.21.9 | `lyrica-2.0.3+1.21.9.jar` | 21 |
-| 1.21.10 | `lyrica-2.0.3+1.21.10.jar` | 21 |
-| 1.21.11 | `lyrica-2.0.3+1.21.11.jar` | 21 |
-| 26.1 | `lyrica-2.0.3+26.1.jar` | 25 |
-| 26.1.1 | `lyrica-2.0.3+26.1.1.jar` | 25 |
-| 26.1.2 | `lyrica-2.0.3+26.1.2.jar` | 25 |
-| 26.2 | `lyrica-2.0.3+26.2.jar` | 25 |
-| 26.3 | `lyrica-2.0.3+26.3.jar` | 25 |
+| 1.21 | `lyrica-2.0.4+1.21.jar` | 21 |
+| 1.21.1 | `lyrica-2.0.4+1.21.1.jar` | 21 |
+| 1.21.2 | `lyrica-2.0.4+1.21.2.jar` | 21 |
+| 1.21.3 | `lyrica-2.0.4+1.21.3.jar` | 21 |
+| 1.21.4 | `lyrica-2.0.4+1.21.4.jar` | 21 |
+| 1.21.5 | `lyrica-2.0.4+1.21.5.jar` | 21 |
+| 1.21.6 | `lyrica-2.0.4+1.21.6.jar` | 21 |
+| 1.21.7 | `lyrica-2.0.4+1.21.7.jar` | 21 |
+| 1.21.8 | `lyrica-2.0.4+1.21.8.jar` | 21 |
+| 1.21.9 | `lyrica-2.0.4+1.21.9.jar` | 21 |
+| 1.21.10 | `lyrica-2.0.4+1.21.10.jar` | 21 |
+| 1.21.11 | `lyrica-2.0.4+1.21.11.jar` | 21 |
+| 26.1 | `lyrica-2.0.4+26.1.jar` | 25 |
+| 26.1.1 | `lyrica-2.0.4+26.1.1.jar` | 25 |
+| 26.1.2 | `lyrica-2.0.4+26.1.2.jar` | 25 |
+| 26.2 | `lyrica-2.0.4+26.2.jar` | 25 |
+| 26.3 | `lyrica-2.0.4+26.3.jar` | 25 |
+| 26.4 | `lyrica-2.0.4+26.4.jar` | 25 |
 
 ## FAQ
 
