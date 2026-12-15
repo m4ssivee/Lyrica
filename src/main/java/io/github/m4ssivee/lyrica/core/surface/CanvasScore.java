@@ -3,7 +3,8 @@ package io.github.m4ssivee.lyrica.core.surface;
 public final class CanvasScore {
     private static final double MIN_VISIBLE = 1.0;
     private static final double FULL_SIZE_FACES = 40.0;
-    private static final double MIN_IN_VIEW_COS = Math.cos(Math.toRadians(80.0));
+    private static final double MIN_IN_VIEW_COS = Math.cos(Math.toRadians(55.0));
+    private static final double ON_SCREEN_COS = Math.cos(Math.toRadians(40.0));
     public static final double NEAR_BLOCKS = 3.0;
 
     private CanvasScore() {
@@ -39,7 +40,8 @@ public final class CanvasScore {
             }
 
             double inView = Math.max(0.0, viewCos(c, eyeX, eyeY, eyeZ, yawDeg, pitchDeg));
-            double total = 35.0 * size + 25.0 * facing + 20.0 * distScore + 20.0 * inView;
+            // where the player looks counts most, so lines follow the view instead of one big wall
+            double total = 25.0 * size + 15.0 * facing + 20.0 * distScore + 40.0 * inView;
             int s = (int)Math.round(total * visibleFraction);
             return Math.max(0, Math.min(100, s));
         } else {
@@ -49,6 +51,11 @@ public final class CanvasScore {
 
     public static boolean inCone(Canvas c, double eyeX, double eyeY, double eyeZ, float yawDeg, float pitchDeg) {
         return near(c, eyeX, eyeY, eyeZ, yawDeg) || viewCos(c, eyeX, eyeY, eyeZ, yawDeg, pitchDeg) >= MIN_IN_VIEW_COS;
+    }
+
+    /** Roughly inside the screen, not just at the edge of the side view. */
+    public static boolean onScreen(Canvas c, double eyeX, double eyeY, double eyeZ, float yawDeg, float pitchDeg) {
+        return viewCos(c, eyeX, eyeY, eyeZ, yawDeg, pitchDeg) >= ON_SCREEN_COS;
     }
 
     private static boolean near(Canvas c, double eyeX, double eyeY, double eyeZ, float yawDeg) {

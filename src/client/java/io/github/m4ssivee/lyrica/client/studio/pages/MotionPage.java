@@ -243,13 +243,11 @@ public final class MotionPage implements Page {
                 .disabledWhen(DisabledReasons.MINIMAL);
             y += 44.0F;
             this.add(
-                    new SurfacesControls.Stepper(
+                    new Toggle(
                         new Rect(x, y, w, 36.0F),
-                        I18n.get("lyrica.motion.oldLines"),
-                        0,
-                        4,
-                        () -> MotionPage.look().oldLinesKept,
-                        v -> TextControls.edit(MotionPage.look().oldLinesKept != v, l -> l.oldLinesKept = v)
+                        I18n.get("lyrica.motion.stack"),
+                        () -> MotionPage.look().stackLines,
+                        v -> TextControls.edit(MotionPage.look().stackLines != v, l -> l.stackLines = v)
                     )
                 )
                 .disabledWhen(DisabledReasons.OLD_LINES);

@@ -110,7 +110,16 @@ final class StageScene implements SceneRenderer, StageLines.Placer {
             this.lines.leaveMs(10000L);
             this.lines.dropIfFar(this.eyeX, this.eyeY, this.eyeZ, 4.0F * Math.max(4, look.distance));
             boolean singing = v.lineIndex() >= 0 && v.words().length > 0 && !LineEnd.over(v);
-            this.lines.update(v.lineIndex(), v.lineStartMs(), singing ? v.current() : "", nowMs, look.oldLinesKept, this, 0.5F * look.distance);
+            // stacking off: each line gets its own spot where the player looks now, older lines leave
+            this.lines.update(
+                v.lineIndex(),
+                v.lineStartMs(),
+                singing ? v.current() : "",
+                nowMs,
+                look.stackLines ? look.oldLinesKept : 0,
+                this,
+                look.stackLines ? 0.25F * look.distance : 0.0
+            );
             List<StageLines.Line> alive = this.lines.lines();
             if (!alive.isEmpty()) {
                 this.toWorld.set(cam.orientation).mul(main.rotation().conjugate(this.camInverse));

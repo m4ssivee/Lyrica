@@ -38,7 +38,7 @@ public final class DisabledReasons {
     public static final Supplier<String> OLD_LINES = () -> {
         return switch (Session.get().sceneKind()) {
             case MINIMAL -> text("lyrica.disabled.minimal_fixed");
-            case CINEMA, GRAFFITI -> text("lyrica.disabled.still_lines");
+            case CINEMA -> text("lyrica.disabled.still_lines");
             default -> null;
             case KINETIC -> text("lyrica.disabled.kinetic_words");
         };

@@ -54,7 +54,7 @@ public final class SettingSearch {
         new SettingSearch.Hit("motion", "Chorus gets a bigger entrance"),
         new SettingSearch.Hit("motion", "Stretch long notes (looove)"),
         new SettingSearch.Hit("motion", "Key words grow bigger"),
-        new SettingSearch.Hit("motion", "Old lines kept"),
+        new SettingSearch.Hit("motion", "Lines stack up"),
         new SettingSearch.Hit("motion", "Distance"),
         new SettingSearch.Hit("motion", "Move closer when something is in the way"),
         new SettingSearch.Hit("motion", "Idle sway"),

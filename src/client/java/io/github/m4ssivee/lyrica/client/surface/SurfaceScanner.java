@@ -246,10 +246,12 @@ public final class SurfaceScanner {
     private void rescore(LocalPlayer player, Look look) {
         Vec3 eye = player.getEyePosition();
         float yaw = player.getYRot();
+        // the Distance slider also caps how far away a wall may be picked
+        int range = Math.min(look.scanRange, Math.max(6, look.distance + 4));
         float pitch = player.getXRot();
 
         for (int i = 0; i < this.scores.length; i++) {
-            this.scores[i] = CanvasScore.score(this.canvases.get(i), eye.x, eye.y, eye.z, yaw, pitch, this.visibility.fraction(i), look.scanRange);
+            this.scores[i] = CanvasScore.score(this.canvases.get(i), eye.x, eye.y, eye.z, yaw, pitch, this.visibility.fraction(i), range);
         }
     }
 

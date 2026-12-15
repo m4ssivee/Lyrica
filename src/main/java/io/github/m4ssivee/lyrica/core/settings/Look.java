@@ -23,6 +23,8 @@ public final class Look {
     public int heightBlocks = 2;
     public boolean fixedInWorld = true;
     public int oldLinesKept = 2;
+    /** Off: every new line gets its own spot where you look, and old lines leave instead of piling up. */
+    public boolean stackLines = true;
     public int showIntensity = 70;
     public boolean writeWalls = true;
     public boolean writeFloors = true;
@@ -71,6 +73,7 @@ public final class Look {
         l.heightBlocks = this.heightBlocks;
         l.fixedInWorld = this.fixedInWorld;
         l.oldLinesKept = this.oldLinesKept;
+        l.stackLines = this.stackLines;
         l.showIntensity = this.showIntensity;
         l.writeWalls = this.writeWalls;
         l.writeFloors = this.writeFloors;

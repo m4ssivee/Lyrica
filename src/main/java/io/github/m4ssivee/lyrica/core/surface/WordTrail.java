@@ -5,7 +5,7 @@ import java.util.Arrays;
 public final class WordTrail {
     static final float MARGIN = 0.25F;
     public static final double FLOOR_SPEED = 2.0;
-    private static final double MAX_ANGLE_COS = Math.cos(Math.toRadians(80.0));
+    private static final double MAX_ANGLE_COS = Math.cos(Math.toRadians(55.0));
     private static final double MIN_AHEAD = 0.5;
     private static final float EPS = 1.0E-4F;
     static final double UNDERFOOT_BLOCKS = 3.0;

@@ -18,6 +18,7 @@ import io.github.m4ssivee.lyrica.core.surface.Canvas;
 import io.github.m4ssivee.lyrica.core.surface.CanvasChoice;
 import io.github.m4ssivee.lyrica.core.surface.CanvasFit;
 import io.github.m4ssivee.lyrica.core.surface.CanvasGeom;
+import io.github.m4ssivee.lyrica.core.surface.CanvasScore;
 import io.github.m4ssivee.lyrica.core.surface.Contrast;
 import io.github.m4ssivee.lyrica.core.surface.FaceAxes;
 import io.github.m4ssivee.lyrica.core.surface.Side;
@@ -478,7 +479,13 @@ final class GraffitiScene implements SceneRenderer {
         int n = Math.min(all.size(), scores.length);
         boolean moving = WordTrail.prefersFloor(this.speed);
         boolean first = t.firstK < 0.0F;
-        Canvas kept = first && !moving && this.choiceCurrent != null && this.scanner.valid(this.choiceCurrent) && this.choice.stays(look.stayLines, true)
+        Canvas kept = first
+                && !moving
+                && look.stackLines
+                && this.choiceCurrent != null
+                && this.scanner.valid(this.choiceCurrent)
+                && CanvasScore.onScreen(this.choiceCurrent, ex, ey, ez, yaw, pitch)
+                && this.choice.stays(look.stayLines, true)
             ? this.choiceCurrent
             : null;
         if (kept != null && this.tryCanvas(t, i, kept, look, ex, ey, ez, yaw)) {
